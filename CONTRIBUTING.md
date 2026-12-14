@@ -1,11 +1,64 @@
-# Space Station 14 Contributing Guidelines
+# Контрибьютинг
 
-Thanks for contributing to Space Station 14.
-When contributing, be sure to follow our [codebase conventions](https://docs.spacestation14.com/en/general-development/codebase-info/codebase-organization.html) and [PR guidelines](https://docs.spacestation14.com/en/general-development/codebase-info/pull-request-guidelines.html).
+База: [соглашения по коду](https://docs.spacestation14.com/en/general-development/codebase-info/codebase-organization.html) и [правила PR](https://docs.spacestation14.com/en/general-development/codebase-info/pull-request-guidelines.html)
 
-Following these guidelines helps us increase review turnaround time, so be sure to review the linked documents in full.
+Главный принцип: минимум модификаций кода визденов, весь контент должен храниться в собственном модуле
 
-The last major guidelines update was on **December 6th, 2025**.
+## Структура
 
-### Why is this here?
-We put this here so that GitHub will notify you when submitting a pull request that the PR guidelines have changed, if you haven't read the latest version.
+Всё в `Maid/` принадлежит Maid и редактируется свободно.
+
+| Папка | Что внутри |
+|---|---|
+| `Maid/Content.Maid.Shared` | Общий код клиента и сервера: компоненты, общие системы, прототипы, события. |
+| `Maid/Content.Maid.Server` | Код только для сервера. |
+| `Maid/Content.Maid.Client` | Код только для клиента: визуал, интерфейс. |
+| `Maid/Content.Maid.Common` | Точки связи с оригинальным кодом (см. ниже). Ссылается только на движок. |
+| `Maid/Resources` | Ресурсы Maid. |
+| `Maid/exclusion.yaml` | Список удалённых ресурсов SS14. |
+
+## Код
+
+Новый код должен находится в модулях Maid.
+
+Если необходимо переопределить логику существующей системы визденов можно:
+- Создать новый ивент в `Content.Maid.Common` и вызвать его в основном контенте.
+- Продублировать систему с компонентами (или интерфейс) в `Maid` и через partial (см. ниже) прототипы переопределить компоненты на свои
+
+Все изменения вне `Maid/` должны помечаться метками `// Maid`
+
+## Прототипы
+
+Оригинальные прототипы (вне `Maid/`) редактировать **запрещено**. Изменять их можно через partial-прототипы: С помощью тэга `!PartialOnly` / `!Partial:0` или указав файл по пути `Maid/Resources/Prototypes/_Maid/Partials/`.
+
+Новые прототипы — в `Maid/Resources/Prototypes/_Maid/`.
+
+## Ресурсы
+
+Ресурсы Maid лежат в `Maid/Resources/` с подпапкой `_Maid` после папки типа ресурса:
+```
+Maid/Resources/Textures/_Maid/Some/Path/File.rsi
+Maid/Resources/Audio/_Maid/Some/Path/File.ogg
+```
+Игра видит их как `/Textures/_Maid/...`, `/Audio/_Maid/...`.
+
+Файл не может повторять путь файла из оригинальных `Resources/`. Чтобы заменить текстуру или звук, положите новый файл в `_Maid` и перенаправьте на него прототип через partial.
+
+У каждого ресурса должны быть лицензия и авторы — в `meta.json` (RSI) или `attributions.yml` (остальное).
+
+## Удаление контента от визденов
+
+Оригинальные файлы удалять запрещено. Ненужные ресурсы перечисляются в `Maid/exclusion.yaml`: файл или папка (путь вида `/Textures/Objects/Fun/toys.rsi`). Они не попадают в сборку релиза и скрыты при разработке и в тестах.
+Рекомендуется исключать переопределённые текстуры
+
+Если удалённый ресурс ещё где-то используется, игра не загрузится. YAML-линтер и тесты покажут, что ещё нужно убрать.
+
+## Локализация
+
+- Оригинальные `.ftl` файлы (`Resources/Locale/`) **не редактируются**.
+- Строки Maid — в `Maid/Resources/Locale/<язык>/_Maid/`.
+- Русская локализация, включая перевод оригинальных строк SS14, — в `Maid/Resources/Locale/ru-RU/`.
+
+## Перед PR
+
+- Соберите проект и запустите игру, обязательно протестируйте весь функционал (убедитесь, что спрайты изменились, функционал работает)
