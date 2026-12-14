@@ -1,0 +1,11 @@
+- type: entity
+  id: MaidPlaceholder
+  name: maid placeholder
+  description: Placeholder entity for Maid resources.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Maid/placeholder.rsi
+    state: icon
+  - type: EmitSoundOnUse
+    sound: /Audio/_Maid/placeholder.ogg

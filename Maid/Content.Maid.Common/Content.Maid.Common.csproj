@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+  Hook layer between upstream and Maid content.
+  Referenced by upstream Content.Shared, so it must only depend on RobustToolbox.
+  -->
+  <PropertyGroup>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <WarningsAsErrors>RA0032;nullable;CS8785</WarningsAsErrors>
+  </PropertyGroup>
+  <Import Project="..\..\MSBuild\Content.props" />
+
+  <Import Project="..\..\RobustToolbox\Imports\Lidgren.props" />
+  <Import Project="..\..\RobustToolbox\Imports\Shared.props" />
+
+  <Import Project="..\..\RobustToolbox\MSBuild\Robust.Properties.targets" />
+  <Import Project="..\..\RobustToolbox\MSBuild\Robust.CompNetworkGenerator.targets" />
+  <Import Project="..\..\RobustToolbox\MSBuild\Robust.EntitySystemSubscriptionsGenerator.targets" />
+</Project>
