@@ -11,4 +11,11 @@
 
   <Import Project="..\RobustToolbox\Imports\Shared.props" />
   <Import Project="..\RobustToolbox\Imports\Packaging.props" />
+
+  <!-- MAID BEGIN exclusions -->
+  <ItemGroup>
+    <Compile Include="..\Maid\Content.Maid.Dev\MaidExclusions.cs" Link="_Maid\MaidExclusions.cs" />
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <!-- MAID END exclusions -->
 </Project>

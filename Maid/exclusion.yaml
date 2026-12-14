@@ -1,0 +1,7 @@
+# Resources removed from Maid builds: packaging drops them, and dev runs and tests hide them (Content.Maid.Dev).
+# Each entry is a resource path: a file, or a folder to remove everything under it.
+# Applies to every resource root (Resources, Maid/Resources, MaidPrivate/Resources).
+# Removing something that other prototypes still use breaks loading; the YAML linter and tests show what else must go.
+#
+# - /Textures/Objects/Fun/toys.rsi
+# - /Prototypes/Catalog/Fills

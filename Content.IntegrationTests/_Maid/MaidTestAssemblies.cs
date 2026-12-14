@@ -14,6 +14,11 @@ public static class MaidTestAssemblies
 #endif
     ];
 
+    public static readonly Assembly[] Dev =
+    [
+        typeof(global::Content.Maid.Dev.EntryPoint).Assembly,
+    ];
+
     public static readonly Assembly[] Client =
     [
         typeof(global::Content.Maid.Client.Entry.EntryPoint).Assembly,

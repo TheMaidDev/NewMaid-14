@@ -16,10 +16,6 @@
     <ProjectReference Include="..\Content.Maid.Common\Content.Maid.Common.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <None Include="..\Resources\**" LinkBase="Resources" />
-  </ItemGroup>
-
   <Import Project="..\..\RobustToolbox\MSBuild\Robust.Properties.targets" />
   <Import Project="..\..\RobustToolbox\MSBuild\Robust.CompNetworkGenerator.targets" />
   <Import Project="..\..\RobustToolbox\MSBuild\Robust.EntitySystemSubscriptionsGenerator.targets" />

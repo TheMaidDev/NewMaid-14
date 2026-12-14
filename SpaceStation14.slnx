@@ -26,13 +26,16 @@
   <Folder Name="/Maid/">
     <File Path="Directory.Build.props" />
     <File Path="Maid/LICENSE.TXT" />
+    <File Path="Maid/exclusion.yaml" />
     <Project Path="Maid/Content.Maid.Client/Content.Maid.Client.csproj" />
     <Project Path="Maid/Content.Maid.Common/Content.Maid.Common.csproj" />
+    <Project Path="Maid/Content.Maid.Dev/Content.Maid.Dev.csproj" />
     <Project Path="Maid/Content.Maid.Server/Content.Maid.Server.csproj" />
     <Project Path="Maid/Content.Maid.Shared/Content.Maid.Shared.csproj" />
   </Folder>
   <!-- Optional submodule: listed for IDE indexing only. Since we can't do condition disable building. -->
   <Folder Name="/MaidPrivate/">
+    <File Path="MaidPrivate/exclusion.yaml" />
     <Project Path="MaidPrivate/Content.MaidPrivate.Client/Content.MaidPrivate.Client.csproj">
       <Build Project="false" />
     </Project>
@@ -61,6 +64,7 @@
   <Project Path="Content.Tools/Content.Tools.csproj" />
   <Project Path="Content.YAMLLinter/Content.YAMLLinter.csproj" />
   <Project Path="Pow3r/Pow3r.csproj" />
+  <Folder Name="/RobustToolbox/.github/" />
   <Folder Name="/RobustToolbox/.github/workflows/">
     <File Path="RobustToolbox/.github/workflows/benchmarks.yml" />
     <File Path="RobustToolbox/.github/workflows/build-all-configurations.yml" />

@@ -15,6 +15,10 @@
     <ProjectReference Include="..\Content.Maid.Shared\Content.Maid.Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(FullRelease)' != 'True'">
+    <ProjectReference Include="..\Content.Maid.Dev\Content.Maid.Dev.csproj" ReferenceOutputAssembly="false" OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <Import Project="..\..\RobustToolbox\MSBuild\Robust.Properties.targets" />
   <Import Project="..\..\RobustToolbox\MSBuild\Robust.EntitySystemSubscriptionsGenerator.targets" />
 

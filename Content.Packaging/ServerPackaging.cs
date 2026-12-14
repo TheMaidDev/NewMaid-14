@@ -173,6 +173,12 @@ public static class ServerPackaging
         var graph = new RobustServerAssetGraph();
         var passes = graph.AllPasses.ToList();
 
+        // MAID BEGIN exclusions
+        var maidExclusionsPass = MaidResources.ExclusionPass(contentDir);
+        maidExclusionsPass.AddDependency(graph.InputResources).AddBefore(graph.PresetPassesResources);
+        passes.Add(maidExclusionsPass);
+        // MAID END exclusions
+
         pass.Dependencies.Add(new AssetPassDependency(graph.Output.Name));
 
         // Include a TOML config file - include the ss14 one from Resources if possible, using the RT one as a fallback.

@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Maid\Content.Maid.Client\Content.Maid.Client.csproj" />
     <ProjectReference Include="..\Maid\Content.Maid.Server\Content.Maid.Server.csproj" />
+    <ProjectReference Include="..\Maid\Content.Maid.Dev\Content.Maid.Dev.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(MaidPrivateEnabled)' == 'true'">
     <ProjectReference Include="..\MaidPrivate\Content.MaidPrivate.Client\Content.MaidPrivate.Client.csproj" />

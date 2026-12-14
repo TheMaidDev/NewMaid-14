@@ -12,7 +12,8 @@ namespace Content.Client
 #if FULL_RELEASE
             ContentStart.Start(args);
 #else
-            ContentStart.StartLibrary(args, new GameControllerOptions { MountOptions = MaidResourceMounts.Dev() });
+            // Unsandboxed so the dev-only Content.Maid.Dev module loads; it runs the sandbox check itself.
+            ContentStart.StartLibrary(args, new GameControllerOptions { MountOptions = MaidResourceMounts.Dev(), Sandboxing = false });
 #endif
             // MAID END resource roots
         }

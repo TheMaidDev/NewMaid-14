@@ -1,5 +1,7 @@
 using Robust.Packaging;
+using Content.Maid.Dev;
 using Robust.Packaging.AssetProcessing;
+using Robust.Packaging.AssetProcessing.Passes;
 
 namespace Content.Packaging._Maid;
 
@@ -18,6 +20,16 @@ public static class MaidResources
             roots.Add(Path.Combine(contentDir, "MaidPrivate", "Resources"));
 
         return roots;
+    }
+
+    /// <summary>
+    /// Pass that drops every resource excluded by Maid/exclusion.yaml (and MaidPrivate/exclusion.yaml when present), from every root.
+    /// Dev runs and tests hide the same files through Content.Maid.Dev.
+    /// </summary>
+    public static AssetPassFilterDrop ExclusionPass(string contentDir)
+    {
+        var exclusions = MaidExclusions.Load(contentDir);
+        return new AssetPassFilterDrop(file => exclusions.IsExcluded(file.Path)) { Name = "MaidExclusionsPass" };
     }
 
     /// <summary>
@@ -45,9 +57,13 @@ public static class MaidResources
                     conflicts.Add($"/{relPath} exists in both {owner} and {root}");
                 else
                     owners[relPath] = root;
+
+                if (conflicts.Count > 100)
+                    goto stop;
             }
         }
 
+        stop:
         if (conflicts.Count > 0)
         {
             throw new InvalidOperationException(

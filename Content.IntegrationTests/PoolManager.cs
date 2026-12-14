@@ -106,6 +106,7 @@ public sealed class ContentPoolManager : PoolManager<TestPair>
                 .Append(typeof(Shared.Entry.EntryPoint).Assembly)
                 .Append(typeof(PoolManager).Assembly)
                 .Concat(MaidTestAssemblies.Shared) // MAID modules
+                .Concat(MaidTestAssemblies.Dev) // MAID exclusions
                 .ToArray();
 
         Startup([typeof(Client.Entry.EntryPoint).Assembly, ..MaidTestAssemblies.Client], // MAID modules
