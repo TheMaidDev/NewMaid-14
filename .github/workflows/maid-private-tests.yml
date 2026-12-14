@@ -1,0 +1,110 @@
+# Secret: MAID_PRIVATE_CI_TOKEN, a fine-grained token for NewMaidPrivate-14 only, permission "Actions: read and write".
+# Store it ONLY in these environments, both limited to master, staging and stable.
+# The token can read private run logs, and a run logs can contain anything its code prints, so workflows from other branches must not get it.
+# maid-private: pushes to master/staging/stable, no approval
+# maid-private-pr: pull requests, with required reviewers: a maintainer approves each run ("Review deployments")
+name: MaidPrivate Tests
+
+on:
+  pull_request_target: # _target REQUIRED!!! so a PR that edits this workflow doesn't run its own version with the token
+    types: [ opened, reopened, synchronize, ready_for_review ]
+    branches: [ master, staging, stable ]
+  push:
+    branches: [ master, stable ]
+
+permissions: {} # We don't need default GITHUB_TOKEN
+
+concurrency: # Free github private runners are expensive as shit
+  group: maid-private-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  private-tests:
+    name: MaidPrivate tests
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    # Holds MAID_PRIVATE_CI_TOKEN, only for protected branches. PRs wait here until a maintainer approves.
+    environment: ${{ github.event_name == 'pull_request_target' && 'maid-private-pr' || 'maid-private' }}
+    timeout-minutes: 75
+    env:
+      PRIVATE_REPO: TheMaidDev/NewMaidPrivate-14
+      PRIVATE_WORKFLOW: public-tests.yml
+      GH_TOKEN: ${{ secrets.MAID_PRIVATE_CI_TOKEN }}
+      PUBLIC_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      CORRELATION_ID: ${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Start tests
+        id: start
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::MAID_PRIVATE_CI_TOKEN is not set, can't start the private tests."
+            exit 1
+          fi
+
+          gh workflow run "$PRIVATE_WORKFLOW" --repo "$PRIVATE_REPO" --ref master \
+            -f public_sha="$PUBLIC_SHA" -f correlation_id="$CORRELATION_ID"
+
+          # The dispatch API doesn't return the run, so find it by the id in its run name.
+          # A failed lookup (API hiccup) is just retried on the next round.
+          run_id=""
+          for _ in $(seq 1 30); do
+            sleep 10
+            run_id=$(gh run list --repo "$PRIVATE_REPO" --workflow "$PRIVATE_WORKFLOW" --event workflow_dispatch --limit 50 \
+              --json databaseId,displayTitle \
+              --jq "[.[] | select(.displayTitle | contains(\"$CORRELATION_ID\"))][0].databaseId // empty") || run_id=""
+            [ -n "$run_id" ] && break
+          done
+
+          if [ -z "$run_id" ]; then
+            echo "::error::The private run didn't show up within 5 minutes."
+            exit 1
+          fi
+
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "url=https://github.com/$PRIVATE_REPO/actions/runs/$run_id" >> "$GITHUB_OUTPUT"
+          echo "Private run logs: (for maintainers): https://github.com/$PRIVATE_REPO/actions/runs/$run_id"
+
+      - name: Waiting for tests to finish...
+        timeout-minutes: 65 # Just to be sure
+        env:
+          RUN_ID: ${{ steps.start.outputs.run_id }}
+          RUN_URL: ${{ steps.start.outputs.url }}
+        run: |
+          set -euo pipefail
+          # At most 120 checks, 30s apart (about 60 minutes)
+          conclusion=""
+          for _ in $(seq 1 120); do
+            sleep 30
+            state=$(gh run view "$RUN_ID" --repo "$PRIVATE_REPO" --json status,conclusion --jq '.status + " " + .conclusion') || state=""
+            if [ "${state%% *}" = completed ]; then
+              conclusion="${state#* }"
+              break
+            fi
+          done
+
+          if [ -z "$conclusion" ]; then
+            echo "::error title=MaidPrivate tests timed out::No result after 60 minutes. Logs (for maintainers): $RUN_URL"
+            exit 1
+          fi
+
+          if [ "$conclusion" = success ]; then
+            echo "MaidPrivate tests passed. Logs (for maintainers): $RUN_URL"
+          else
+            echo "::error title=MaidPrivate tests failed ($conclusion)::Logs (for maintainers): $RUN_URL"
+            exit 1
+          fi
+
+      - name: Stop private run if still running
+        if: (cancelled() || failure()) && steps.start.outputs.run_id != '' # Runs even if the job was cancelled or failed
+        env:
+          RUN_ID: ${{ steps.start.outputs.run_id }}
+          RUN_URL: ${{ steps.start.outputs.url }}
+        run: |
+          status=$(gh run view "$RUN_ID" --repo "$PRIVATE_REPO" --json status --jq .status 2>/dev/null) || status=""
+          if [ "$status" = completed ]; then
+            echo "Private run already finished. Logs (for maintainers): $RUN_URL"
+          else
+            gh run cancel "$RUN_ID" --repo "$PRIVATE_REPO" 2>/dev/null || true
+            echo "Cancelled the private run. Logs (for maintainers): $RUN_URL"
+          fi
