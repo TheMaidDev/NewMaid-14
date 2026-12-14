@@ -31,6 +31,28 @@
             "console": "integratedTerminal",
             "stopAtEntry": false
         },
+        // Like Client/Server, but build the top Maid module first (MaidPrivate if present), so modules are never stale.
+        {
+            "name": "Maid Client",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build-maid-client",
+            "program": "${workspaceFolder}/bin/Content.Client/Content.Client.dll",
+            "args": [],
+            "console": "internalConsole",
+            "stopAtEntry": false
+        },
+        {
+            "name": "Maid Server",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build-maid-server",
+            "program": "${workspaceFolder}/bin/Content.Server/Content.Server.dll",
+            "args": [],
+            "console": "integratedTerminal",
+            "stopAtEntry": false
+        },
+        // MAID END modules
         {
             "name": "YAML Linter",
             "type": "coreclr",
@@ -50,6 +72,15 @@
                 "Client"
             ],
             "preLaunchTask": "build"
+        },
+        {
+            // Builds once, then starts the non-building Server/Client (two builds at once would fight over files).
+            "name": "Maid Server/Client",
+            "configurations": [
+                "Server",
+                "Client"
+            ],
+            "preLaunchTask": "build-maid"
         }
     ]
 }

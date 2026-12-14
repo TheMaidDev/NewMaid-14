@@ -6,7 +6,7 @@ public static class MaidResourceMounts
 {
     public static MountOptions Dev()
     {
-        var options = new MountOptions();
+        var options = new MountOptions(); // From "bin/{AssemblyName}/"
 #if !FULL_RELEASE
         options.DirMounts.Add("../../Maid/Resources");
 #if MAID_PRIVATE

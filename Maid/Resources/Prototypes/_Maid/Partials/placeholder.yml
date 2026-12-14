@@ -1,0 +1,4 @@
+# Partial example: modifies MaidPlaceholder (defined in _Maid/placeholder.yml) instead of redefining it.
+- type: entity
+  id: MaidPlaceholder
+  description: Placeholder entity for Maid resources, modified by a partial.

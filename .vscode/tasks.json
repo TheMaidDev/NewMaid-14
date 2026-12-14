@@ -4,6 +4,52 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "build-maid-client",
+            "detail": "Builds the top Maid client module (MaidPrivate if present, else Maid), which also builds Content.Client.",
+            "type": "shell",
+            "command": "dotnet build \"$([ -f MaidPrivate/Content.MaidPrivate.Client/Content.MaidPrivate.Client.csproj ] && echo MaidPrivate/Content.MaidPrivate.Client || echo Maid/Content.Maid.Client)\" /property:GenerateFullPaths=true \"/consoleloggerparameters:ForceNoAlign;NoSummary\"",
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": { "executable": "bash", "args": [ "-c" ] }
+            },
+            "windows": {
+                "command": "$p = if (Test-Path 'MaidPrivate/Content.MaidPrivate.Client/Content.MaidPrivate.Client.csproj') { 'MaidPrivate/Content.MaidPrivate.Client' } else { 'Maid/Content.Maid.Client' }; dotnet build $p /property:GenerateFullPaths=true '/consoleloggerparameters:ForceNoAlign;NoSummary'",
+                "options": {
+                    "shell": { "executable": "powershell.exe", "args": [ "-NoProfile", "-Command" ] }
+                }
+            },
+            "group": "build",
+            "presentation": { "reveal": "silent" },
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "build-maid-server",
+            "detail": "Builds the top Maid server module (MaidPrivate if present, else Maid), which also builds Content.Server.",
+            "type": "shell",
+            "command": "dotnet build \"$([ -f MaidPrivate/Content.MaidPrivate.Server/Content.MaidPrivate.Server.csproj ] && echo MaidPrivate/Content.MaidPrivate.Server || echo Maid/Content.Maid.Server)\" /property:GenerateFullPaths=true \"/consoleloggerparameters:ForceNoAlign;NoSummary\"",
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": { "executable": "bash", "args": [ "-c" ] }
+            },
+            "windows": {
+                "command": "$p = if (Test-Path 'MaidPrivate/Content.MaidPrivate.Server/Content.MaidPrivate.Server.csproj') { 'MaidPrivate/Content.MaidPrivate.Server' } else { 'Maid/Content.Maid.Server' }; dotnet build $p /property:GenerateFullPaths=true '/consoleloggerparameters:ForceNoAlign;NoSummary'",
+                "options": {
+                    "shell": { "executable": "powershell.exe", "args": [ "-NoProfile", "-Command" ] }
+                }
+            },
+            "group": "build",
+            "presentation": { "reveal": "silent" },
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "build-maid",
+            "detail": "Builds both top Maid modules, one after the other.",
+            "dependsOn": [ "build-maid-client", "build-maid-server" ],
+            "dependsOrder": "sequence",
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
             "label": "build",
             "command": "dotnet",
             "type": "shell",
