@@ -93,6 +93,17 @@ public static class ClientPackaging
             SharedPackaging.AdditionalIgnoredResources,
             cancel);
 
+        // MAID BEGIN resource roots
+        await MaidResources.WriteExtraResources(
+            contentDir,
+            inputPass,
+            RobustClientPackaging.ClientIgnoredResources
+                .Union(RobustSharedPackaging.SharedIgnoredResources)
+                .Union(SharedPackaging.AdditionalIgnoredResources)
+                .ToHashSet(),
+            cancel);
+        // MAID END resource roots
+
         inputPass.InjectFinished();
     }
 }

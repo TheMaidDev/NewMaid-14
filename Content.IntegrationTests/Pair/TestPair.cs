@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Content.Client.IoC;
 using Content.Client.Parallax.Managers;
 using Content.IntegrationTests.Tests.Destructible;
+using Content.Maid.Common; // MAID resource roots
 using Content.IntegrationTests.Tests.DeviceNetwork;
 using Content.Server.GameTicking;
 using Content.Shared.CCVar;
@@ -91,6 +92,7 @@ public sealed partial class TestPair : RobustIntegrationTest.TestPair
         opts.Options = new()
         {
             LoadConfigAndUserData = false,
+            MountOptions = MaidResourceMounts.Dev(), // MAID resource roots
         };
 
         opts.BeforeStart += () =>
@@ -112,6 +114,7 @@ public sealed partial class TestPair : RobustIntegrationTest.TestPair
         opts.Options = new()
         {
             LoadConfigAndUserData = false,
+            MountOptions = MaidResourceMounts.Dev(), // MAID resource roots
         };
 
         opts.BeforeStart += () =>

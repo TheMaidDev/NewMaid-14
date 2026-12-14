@@ -1,6 +1,7 @@
 using System.Linq; // MAID modules
 using Content.Client.IoC;
 using Content.IntegrationTests._Maid; // MAID modules
+using Content.Maid.Common; // MAID resource roots
 using Content.Client.Parallax.Managers;
 using Robust.Client;
 using Robust.Shared.Configuration;
@@ -33,7 +34,7 @@ public sealed class SandboxTest
                 ..MaidTestAssemblies.Shared, // MAID modules
                 ..MaidTestAssemblies.Client, // MAID modules
             ], // MAID modules
-            Options = new GameControllerOptions { LoadConfigAndUserData = false }
+            Options = new GameControllerOptions { LoadConfigAndUserData = false, MountOptions = MaidResourceMounts.Dev() } // MAID resource roots
         };
 
         options.BeforeStart += () =>

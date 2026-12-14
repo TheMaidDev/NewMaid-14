@@ -223,6 +223,18 @@ public static class ServerPackaging
             ServerContentIgnoresResources.Concat(SharedPackaging.AdditionalIgnoredResources).ToHashSet(),
             cancel);
 
+        // MAID BEGIN resource roots
+        await MaidResources.WriteExtraResources(
+            contentDir,
+            inputPassResources,
+            RobustServerPackaging.ServerIgnoresResources
+                .Union(RobustSharedPackaging.SharedIgnoredResources)
+                .Union(ServerContentIgnoresResources)
+                .Union(SharedPackaging.AdditionalIgnoredResources)
+                .ToHashSet(),
+            cancel);
+        // MAID END resource roots
+
         if (hybridAcz)
         {
             inputPassCore.InjectFileFromDisk("Content.Client.zip", Path.Combine("release", "SS14.Client.zip"));
