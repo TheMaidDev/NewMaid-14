@@ -23,6 +23,26 @@
     <File Path="Directory.Packages.props" />
     <File Path="README.md" />
   </Folder>
+  <Folder Name="/Maid/">
+    <File Path="Directory.Build.props" />
+    <File Path="Maid/LICENSE.TXT" />
+    <Project Path="Maid/Content.Maid.Client/Content.Maid.Client.csproj" />
+    <Project Path="Maid/Content.Maid.Common/Content.Maid.Common.csproj" />
+    <Project Path="Maid/Content.Maid.Server/Content.Maid.Server.csproj" />
+    <Project Path="Maid/Content.Maid.Shared/Content.Maid.Shared.csproj" />
+  </Folder>
+  <!-- Optional submodule: listed for IDE indexing only. Since we can't do condition disable building. -->
+  <Folder Name="/MaidPrivate/">
+    <Project Path="MaidPrivate/Content.MaidPrivate.Client/Content.MaidPrivate.Client.csproj">
+      <Build Project="false" />
+    </Project>
+    <Project Path="MaidPrivate/Content.MaidPrivate.Server/Content.MaidPrivate.Server.csproj">
+      <Build Project="false" />
+    </Project>
+    <Project Path="MaidPrivate/Content.MaidPrivate.Shared/Content.MaidPrivate.Shared.csproj">
+      <Build Project="false" />
+    </Project>
+  </Folder>
   <Project Path="Content.Benchmarks/Content.Benchmarks.csproj" />
   <Project Path="Content.Client/Content.Client.csproj" />
   <Project Path="Content.IntegrationTests/Content.IntegrationTests.csproj" />

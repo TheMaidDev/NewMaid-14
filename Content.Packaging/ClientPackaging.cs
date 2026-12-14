@@ -1,3 +1,4 @@
+using Content.Packaging._Maid; // MAID modules
 using System.Diagnostics;
 using System.IO.Compression;
 using Robust.Packaging;
@@ -25,7 +26,7 @@ public static class ClientPackaging
                 ArgumentList =
                 {
                     "build",
-                    Path.Combine("Content.Client", "Content.Client.csproj"),
+                    MaidModules.ProjectPath(MaidModules.ClientLeaf("")), // MAID modules
                     "-c", configuration,
                     "--nologo",
                     "/v:m",
@@ -83,7 +84,7 @@ public static class ClientPackaging
             inputPass,
             contentDir,
             "Content.Client",
-            new[] { "Content.Client", "Content.Shared", "Content.Shared.Database" },
+            [ "Content.Client", "Content.Shared", "Content.Shared.Database", ..MaidModules.ClientAssemblies(contentDir) ], // MAID modules
             cancel: cancel);
 
         await RobustClientPackaging.WriteClientResources(

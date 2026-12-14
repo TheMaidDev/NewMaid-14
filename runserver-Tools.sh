@@ -1,3 +1,5 @@
 #!/usr/bin/env bash
-dotnet run --project Content.Server --configuration Tools
+MODULE=Maid/Content.Maid.Server
+[ -f MaidPrivate/Content.MaidPrivate.Server/Content.MaidPrivate.Server.csproj ] && MODULE=MaidPrivate/Content.MaidPrivate.Server
+dotnet build "$MODULE" --configuration Tools && dotnet run --project Content.Server --no-build --configuration Tools
 read -p "Press enter to continue"

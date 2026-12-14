@@ -1,6 +1,7 @@
 #nullable enable
 using System.Linq;
 using System.Reflection;
+using Content.IntegrationTests._Maid; // MAID modules
 using Content.IntegrationTests.Pair;
 using Content.Shared.CCVar;
 using Robust.UnitTesting;
@@ -104,10 +105,11 @@ public sealed class ContentPoolManager : PoolManager<TestPair>
         var shared = extraAssemblies
                 .Append(typeof(Shared.Entry.EntryPoint).Assembly)
                 .Append(typeof(PoolManager).Assembly)
+                .Concat(MaidTestAssemblies.Shared) // MAID modules
                 .ToArray();
 
-        Startup([typeof(Client.Entry.EntryPoint).Assembly],
-            [typeof(Server.Entry.EntryPoint).Assembly],
+        Startup([typeof(Client.Entry.EntryPoint).Assembly, ..MaidTestAssemblies.Client], // MAID modules
+            [typeof(Server.Entry.EntryPoint).Assembly, ..MaidTestAssemblies.Server], // MAID modules
             shared);
     }
 }

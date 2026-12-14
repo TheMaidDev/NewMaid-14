@@ -16,6 +16,16 @@
     <ProjectReference Include="..\Content.Shared\Content.Shared.csproj" />
     <ProjectReference Include="..\Content.Tests\Content.Tests.csproj" />
   </ItemGroup>
+  <!-- MAID BEGIN modules -->
+  <ItemGroup>
+    <ProjectReference Include="..\Maid\Content.Maid.Client\Content.Maid.Client.csproj" />
+    <ProjectReference Include="..\Maid\Content.Maid.Server\Content.Maid.Server.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MaidPrivateEnabled)' == 'true'">
+    <ProjectReference Include="..\MaidPrivate\Content.MaidPrivate.Client\Content.MaidPrivate.Client.csproj" />
+    <ProjectReference Include="..\MaidPrivate\Content.MaidPrivate.Server\Content.MaidPrivate.Server.csproj" />
+  </ItemGroup>
+  <!-- MAID END modules -->
   <Import Project="..\RobustToolbox\MSBuild\Robust.Properties.targets" />
   <Import Project="..\RobustToolbox\MSBuild\Robust.CompNetworkGenerator.targets" />
 

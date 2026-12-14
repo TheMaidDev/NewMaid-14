@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <MaidPrivateEnabled Condition="'$(MaidPrivateEnabled)' == '' And Exists('$(MSBuildThisFileDirectory)MaidPrivate/Content.MaidPrivate.Shared/Content.MaidPrivate.Shared.csproj')">true</MaidPrivateEnabled>
+    <MaidPrivateEnabled Condition="'$(MaidPrivateEnabled)' == ''">false</MaidPrivateEnabled>
+    <DefineConstants Condition="'$(MaidPrivateEnabled)' == 'true'">$(DefineConstants);MAID_PRIVATE</DefineConstants>
+    <!--
+    MaidPrivate projects are listed in SpaceStation14.slnx with Build="false" (so a missing submodule doesn't break the build).
+    By default a solution build then drops project references to them; keep those references so referencing projects still build them.
+    -->
+    <OnlyReferenceAndBuildProjectsEnabledInSolutionConfiguration>false</OnlyReferenceAndBuildProjectsEnabledInSolutionConfiguration>
+  </PropertyGroup>
+</Project>

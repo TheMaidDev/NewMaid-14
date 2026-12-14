@@ -1,3 +1,4 @@
+using Content.Packaging._Maid; // MAID modules
 using System.Diagnostics;
 using System.IO.Compression;
 using Robust.Packaging;
@@ -104,7 +105,7 @@ public static class ServerPackaging
                 ArgumentList =
                 {
                     "build",
-                    Path.Combine("Content.Server", "Content.Server.csproj"),
+                    MaidModules.ProjectPath(MaidModules.ServerLeaf("")), // MAID modules
                     "-c", configuration,
                     "--nologo",
                     "/v:m",
@@ -189,9 +190,17 @@ public static class ServerPackaging
         // Additional assemblies that need to be copied such as EFCore.
         var sourcePath = Path.Combine(contentDir, "bin", "Content.Server");
 
+        // MAID BEGIN modules
+        var serverLeaf = MaidModules.ServerLeaf(contentDir);
+        var deps = DepsHandler.Load(Path.Combine(sourcePath, $"{serverLeaf}.deps.json"));
+
+        var contentAssemblies = GetContentAssemblyNamesToCopy(deps, serverLeaf);
+        /*
         var deps = DepsHandler.Load(Path.Combine(sourcePath, "Content.Server.deps.json"));
 
         var contentAssemblies = GetContentAssemblyNamesToCopy(deps);
+        */
+        // MAID END modules
 
         await RobustSharedPackaging.DoResourceCopy(
             Path.Combine("RobustToolbox", "bin", "Server",
@@ -224,9 +233,9 @@ public static class ServerPackaging
     }
 
     // This returns both content assemblies (e.g. Content.Server.dll) and dependencies (e.g. Npgsql)
-    private static IEnumerable<string> GetContentAssemblyNamesToCopy(DepsHandler deps)
+    private static IEnumerable<string> GetContentAssemblyNamesToCopy(DepsHandler deps, string root) // MAID modules
     {
-        var depsContent = deps.RecursiveGetLibrariesFrom("Content.Server").SelectMany(GetLibraryNames);
+        var depsContent = deps.RecursiveGetLibrariesFrom(root).SelectMany(GetLibraryNames); // MAID modules
         var depsRobust = deps.RecursiveGetLibrariesFrom("Robust.Server").SelectMany(GetLibraryNames);
 
         var depsContentExclusive = depsContent.Except(depsRobust).ToHashSet();

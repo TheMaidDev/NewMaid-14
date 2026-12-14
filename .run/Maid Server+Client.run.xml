@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Maid Server+Client" type="CompoundRunConfigurationType">
+    <toRun name="Maid Client" type="DotNetProject" />
+    <toRun name="Maid Server" type="DotNetProject" />
+    <method v="2" />
+  </configuration>
+</component>

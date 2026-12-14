@@ -1,4 +1,6 @@
+using System.Linq; // MAID modules
 using Content.Client.IoC;
+using Content.IntegrationTests._Maid; // MAID modules
 using Content.Client.Parallax.Managers;
 using Robust.Client;
 using Robust.Shared.Configuration;
@@ -24,11 +26,13 @@ public sealed class SandboxTest
         {
             ContentStart = true,
             OverrideLogHandler = () => logHandler,
-            ContentAssemblies = new[]
-            {
+            ContentAssemblies = // MAID modules
+            [ // MAID modules
                 typeof(Shared.Entry.EntryPoint).Assembly,
-                typeof(Client.Entry.EntryPoint).Assembly
-            },
+                typeof(Client.Entry.EntryPoint).Assembly,
+                ..MaidTestAssemblies.Shared, // MAID modules
+                ..MaidTestAssemblies.Client, // MAID modules
+            ], // MAID modules
             Options = new GameControllerOptions { LoadConfigAndUserData = false }
         };
 
@@ -50,5 +54,10 @@ public sealed class SandboxTest
         await client.WaitIdleAsync();
         await client.CheckSandboxed(typeof(Client.Entry.EntryPoint).Assembly);
         await client.CheckSandboxed(typeof(Shared.IoC.SharedContentIoC).Assembly);
+
+        // This check kinda important cause we disable sandbox check locally
+        // TODO: add sandbox check at entry point or something like that, so you don't need to run tests
+        foreach (var assembly in MaidTestAssemblies.Shared.Concat(MaidTestAssemblies.Client)) // MAID modules
+            await client.CheckSandboxed(assembly); // MAID modules
     }
 }
