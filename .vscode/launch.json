@@ -11,12 +11,14 @@
             "program": "${workspaceFolder}/bin/Content.Client/Content.Client.dll",
             "args": [],
             "console": "internalConsole",
-            "stopAtEntry": false
+            "stopAtEntry": false,
+            "presentation": { "hidden": true }
         },
         {
             "name": "Client (Compatibility renderer)",
             "type": "coreclr",
             "request": "launch",
+            "preLaunchTask": "build-maid-client",
             "program": "${workspaceFolder}/bin/Content.Client/Content.Client.dll",
             "args": "--cvar display.compat=true",
             "console": "internalConsole",
@@ -29,7 +31,8 @@
             "program": "${workspaceFolder}/bin/Content.Server/Content.Server.dll",
             "args": [],
             "console": "integratedTerminal",
-            "stopAtEntry": false
+            "stopAtEntry": false,
+            "presentation": { "hidden": true }
         },
         // Like Client/Server, but build the top Maid module first (MaidPrivate if present), so modules are never stale.
         {
@@ -65,6 +68,7 @@
         }
     ],
     "compounds": [
+        /*
         {
             "name": "Server/Client",
             "configurations": [
@@ -73,6 +77,7 @@
             ],
             "preLaunchTask": "build"
         },
+        */
         {
             // Builds once, then starts the non-building Server/Client (two builds at once would fight over files).
             "name": "Maid Server/Client",
