@@ -16,12 +16,14 @@ namespace Content.IntegrationTests._Maid;
 [TestFixture]
 public sealed class MaidResourcesTest
 {
+    private static readonly Regex WordStart = new("(?<!^)([A-Z])");
+
     /// Each module ships placeholders named after it: MaidPrivate has MaidPrivatePlaceholder, _MaidPrivate and maid-private-placeholder-text.
     private static IEnumerable<(string Prototype, string Folder, string Locale)> Roots()
     {
         foreach (var module in ContentModules.Enabled)
         {
-            var kebab = Regex.Replace(module.Directory, "(?<!^)([A-Z])", "-$1").ToLowerInvariant();
+            var kebab = WordStart.Replace(module.Directory, "-$1").ToLowerInvariant();
             yield return ($"{module.Directory}Placeholder", module.ResourceFolder, $"{kebab}-placeholder-text");
         }
     }
