@@ -12,5 +12,8 @@
   <Import Project="..\RobustToolbox\Imports\Shared.props" />
   <Import Project="..\RobustToolbox\Imports\Packaging.props" />
 
+  <PropertyGroup>
+    <ModuleSystemPackaging>true</ModuleSystemPackaging>
+  </PropertyGroup>
   <Import Project="..\ModuleSystem\ModuleSystem.props" /> <!-- Module system -->
 </Project>

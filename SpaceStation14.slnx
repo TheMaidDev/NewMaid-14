@@ -28,6 +28,8 @@
     <File Path="ModuleSystem/ModuleDetection.cs" />
     <File Path="ModuleSystem/Modules.props" />
     <File Path="ModuleSystem/ModuleSystem.props" />
+    <File Path="ModuleSystem/Packaging/ModulePackaging.cs" />
+    <File Path="ModuleSystem/Packaging/ModuleResources.cs" />
     <File Path="ModuleSystem/ResourceRules.cs" />
     <Project Path="ModuleSystem/Content.ModuleSystem.Dev/Content.ModuleSystem.Dev.csproj" />
   </Folder>

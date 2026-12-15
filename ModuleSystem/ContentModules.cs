@@ -7,7 +7,15 @@ namespace Content.ModuleSystem;
 /// <remarks>
 /// Should be sandboxed!
 /// </remarks>
-internal sealed class ContentModule(string directory, string assemblyPrefix, bool optional, bool enabled)
+internal sealed class ContentModule(
+    string directory,
+    string assemblyPrefix,
+    bool optional,
+    bool enabled,
+    bool common,
+    bool shared,
+    bool client,
+    bool server)
 {
     /// Folder name, relative to the repository root.
     public string Directory { get; } = directory;
@@ -29,6 +37,19 @@ internal sealed class ContentModule(string directory, string assemblyPrefix, boo
 
     /// Resource rules (exclusions), relative to the repository root.
     public string RulesFile => Directory + "/resources.yaml";
+
+    /// Whether the module has a project for this side.
+    public bool HasSide(string side) => side switch
+    {
+        "Common" => common,
+        "Shared" => shared,
+        "Client" => client,
+        "Server" => server,
+        _ => false,
+    };
+
+    /// Assembly names of the given sides, without the sides this module doesn't have.
+    public IEnumerable<string> Assemblies(params string[] sides) => sides.Where(HasSide).Select(Assembly);
 
     /// <param name="side">
     /// <c>Common</c>, <c>Shared</c>, <c>Client</c> or <c>Server</c>.

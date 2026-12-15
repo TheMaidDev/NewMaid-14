@@ -2,6 +2,7 @@
   <!--
   Module system sources, compiled into each project that imports this file.
   Set ModuleSystemLayoutOnly=true before importing to get only the plain module list (for sandboxed code).
+  Set ModuleSystemPackaging=true to also get the packaging code (needs Robust.Packaging).
   The module list itself comes from Modules.props (imported by Directory.Build.props) as ContentModules.g.cs.
   -->
   <ItemGroup>
@@ -11,6 +12,10 @@
     <Compile Include="$(MSBuildThisFileDirectory)ModuleDetection.cs" Link="ModuleSystem\ModuleDetection.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ResourceRules.cs" Link="ModuleSystem\ResourceRules.cs" />
     <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ModuleSystemPackaging)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)Packaging\ModulePackaging.cs" Link="ModuleSystem\Packaging\ModulePackaging.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Packaging\ModuleResources.cs" Link="ModuleSystem\Packaging\ModuleResources.cs" />
   </ItemGroup>
 
   <!-- ; is %3B, " is &quot; -->
@@ -24,7 +29,7 @@
       <_ContentModuleLine Include="namespace Content.ModuleSystem%3B" />
       <_ContentModuleLine Include="internal static partial class ContentModules" />
       <_ContentModuleLine Include="{" />
-      <_ContentModuleLine Include="@(ContentModule->'public static readonly ContentModule %(Identity) = new(&quot;%(Identity)&quot;, &quot;%(Prefix)&quot;, optional: %(Optional), enabled: %(Enabled))%3B')" />
+      <_ContentModuleLine Include="@(ContentModule->'public static readonly ContentModule %(Identity) = new(&quot;%(Identity)&quot;, &quot;%(Prefix)&quot;, optional: %(Optional), enabled: %(Enabled), common: %(Common), shared: %(Shared), client: %(Client), server: %(Server))%3B')" />
       <_ContentModuleLine Include="public static readonly ContentModule[] All = [$(_ContentModuleNames)]%3B" />
       <_ContentModuleLine Include="}" />
     </ItemGroup>

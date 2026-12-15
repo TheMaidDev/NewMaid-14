@@ -1,16 +1,21 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Robust.Packaging;
-using Content.ModuleSystem;
 using Robust.Packaging.AssetProcessing;
 using Robust.Packaging.AssetProcessing.Passes;
 
-namespace Content.Packaging._Maid;
+namespace Content.ModuleSystem.Packaging;
 
 /// <summary>
-/// Packs the extra resource roots (Maid/Resources, and MaidPrivate/Resources when present) into the same
+/// Packs the resource roots of the enabled modules into the same
 /// resource tree as the upstream Resources folder. Dev runs mount them as separate roots instead
 /// (see Content.Maid.Common.MaidResourceMounts).
 /// </summary>
-public static class MaidResources
+internal static class ModuleResources
 {
     /// <summary>Resource roots of the enabled modules, after the upstream Resources folder.</summary>
     public static List<string> ExtraRoots(string contentDir)
@@ -27,7 +32,7 @@ public static class MaidResources
     public static AssetPassFilterDrop ExclusionPass(string contentDir)
     {
         var rules = ResourceRules.Load(contentDir);
-        return new AssetPassFilterDrop(file => rules.IsExcluded(file.Path)) { Name = "MaidExclusionsPass" };
+        return new AssetPassFilterDrop(file => rules.IsExcluded(file.Path)) { Name = "ModuleExclusionsPass" };
     }
 
     /// <summary>

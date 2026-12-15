@@ -23,6 +23,9 @@
     <ProjectReference Include="..\ModuleSystem\Content.ModuleSystem.Dev\Content.ModuleSystem.Dev.csproj" />
     <ProjectReference Include="..\Content.Packaging\Content.Packaging.csproj" />
   </ItemGroup>
+  <PropertyGroup>
+    <ModuleSystemPackaging>true</ModuleSystemPackaging>
+  </PropertyGroup>
   <Import Project="..\ModuleSystem\ModuleSystem.props" />
   <!-- MAID END modules -->
   <Import Project="..\RobustToolbox\MSBuild\Robust.Properties.targets" />

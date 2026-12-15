@@ -1,4 +1,4 @@
-using Content.Packaging._Maid; // MAID modules
+using Content.ModuleSystem.Packaging; // MAID modules
 using System.Diagnostics;
 using System.IO.Compression;
 using Robust.Packaging;
@@ -26,7 +26,7 @@ public static class ClientPackaging
                 ArgumentList =
                 {
                     "build",
-                    MaidModules.ProjectPath(MaidModules.ClientLeaf("")), // MAID modules
+                    ModulePackaging.ClientProject, // MAID modules
                     "-c", configuration,
                     "--nologo",
                     "/v:m",
@@ -76,7 +76,7 @@ public static class ClientPackaging
         };
         dropSvgPass.AddDependency(graph.Input).AddBefore(graph.PresetPasses);
 
-        var maidExclusionsPass = MaidResources.ExclusionPass(contentDir); // MAID exclusions
+        var maidExclusionsPass = ModuleResources.ExclusionPass(contentDir); // MAID exclusions
         maidExclusionsPass.AddDependency(graph.Input).AddBefore(graph.PresetPasses); // MAID exclusions
 
         AssetGraph.CalculateGraph([pass, dropSvgPass, maidExclusionsPass, ..graph.AllPasses], logger); // MAID exclusions
@@ -87,7 +87,7 @@ public static class ClientPackaging
             inputPass,
             contentDir,
             "Content.Client",
-            [ "Content.Client", "Content.Shared", "Content.Shared.Database", ..MaidModules.ClientAssemblies(contentDir) ], // MAID modules
+            [ "Content.Client", "Content.Shared", "Content.Shared.Database", ..ModulePackaging.ClientAssemblies ], // MAID modules
             cancel: cancel);
 
         await RobustClientPackaging.WriteClientResources(
@@ -97,7 +97,7 @@ public static class ClientPackaging
             cancel);
 
         // MAID BEGIN resource roots
-        await MaidResources.WriteExtraResources(
+        await ModuleResources.WriteExtraResources(
             contentDir,
             inputPass,
             RobustClientPackaging.ClientIgnoredResources

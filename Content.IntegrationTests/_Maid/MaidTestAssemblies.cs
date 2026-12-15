@@ -1,5 +1,4 @@
 #nullable enable
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using Content.ModuleSystem;
@@ -20,25 +19,11 @@ internal static class MaidTestAssemblies
 
     public static readonly Assembly[] Server = Load("Server");
 
-    /// Every listed side that an enabled module has (only Maid has Common).
     private static Assembly[] Load(params string[] sides)
     {
         return ContentModules.Enabled
-            .SelectMany(module => sides.Select(module.Assembly))
-            .Select(TryLoad)
-            .OfType<Assembly>()
+            .SelectMany(module => module.Assemblies(sides))
+            .Select(name => Assembly.Load(new AssemblyName(name)))
             .ToArray();
-    }
-
-    private static Assembly? TryLoad(string name)
-    {
-        try
-        {
-            return Assembly.Load(new AssemblyName(name));
-        }
-        catch (FileNotFoundException)
-        {
-            return null;
-        }
     }
 }

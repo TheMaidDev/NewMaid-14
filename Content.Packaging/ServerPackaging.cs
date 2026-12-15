@@ -1,4 +1,4 @@
-using Content.Packaging._Maid; // MAID modules
+using Content.ModuleSystem.Packaging; // MAID modules
 using System.Diagnostics;
 using System.IO.Compression;
 using Robust.Packaging;
@@ -105,7 +105,7 @@ public static class ServerPackaging
                 ArgumentList =
                 {
                     "build",
-                    MaidModules.ProjectPath(MaidModules.ServerLeaf("")), // MAID modules
+                    ModulePackaging.ServerProject, // MAID modules
                     "-c", configuration,
                     "--nologo",
                     "/v:m",
@@ -174,7 +174,7 @@ public static class ServerPackaging
         var passes = graph.AllPasses.ToList();
 
         // MAID BEGIN exclusions
-        var maidExclusionsPass = MaidResources.ExclusionPass(contentDir);
+        var maidExclusionsPass = ModuleResources.ExclusionPass(contentDir);
         maidExclusionsPass.AddDependency(graph.InputResources).AddBefore(graph.PresetPassesResources);
         passes.Add(maidExclusionsPass);
         // MAID END exclusions
@@ -197,7 +197,7 @@ public static class ServerPackaging
         var sourcePath = Path.Combine(contentDir, "bin", "Content.Server");
 
         // MAID BEGIN modules
-        var serverLeaf = MaidModules.ServerLeaf(contentDir);
+        var serverLeaf = ModulePackaging.ServerAssembly;
         var deps = DepsHandler.Load(Path.Combine(sourcePath, $"{serverLeaf}.deps.json"));
 
         var contentAssemblies = GetContentAssemblyNamesToCopy(deps, serverLeaf);
@@ -230,7 +230,7 @@ public static class ServerPackaging
             cancel);
 
         // MAID BEGIN resource roots
-        await MaidResources.WriteExtraResources(
+        await ModuleResources.WriteExtraResources(
             contentDir,
             inputPassResources,
             RobustServerPackaging.ServerIgnoresResources

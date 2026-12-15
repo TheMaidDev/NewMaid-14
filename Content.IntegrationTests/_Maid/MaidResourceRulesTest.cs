@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using Content.ModuleSystem;
 using Content.Packaging;
-using Content.Packaging._Maid;
+using Content.ModuleSystem.Packaging;
 using Robust.Packaging;
 using Robust.Packaging.AssetProcessing;
 using Robust.Packaging.AssetProcessing.Passes;
@@ -86,7 +86,7 @@ public sealed class MaidResourceRulesTest
     private static async Task<Dictionary<string, long>> PackagedFiles(string repoRoot, IReadOnlySet<string> ignored)
     {
         var input = new AssetPassPipe { Name = "MaidTestInput" };
-        var rules = MaidResources.ExclusionPass(repoRoot);
+        var rules = ModuleResources.ExclusionPass(repoRoot);
         var output = new CollectPass { Name = "MaidTestOutput" };
 
         output.AddDependency(input);
@@ -94,7 +94,7 @@ public sealed class MaidResourceRulesTest
         AssetGraph.CalculateGraph([input, rules, output]);
 
         await RobustClientPackaging.WriteClientResources(repoRoot, input, SharedPackaging.AdditionalIgnoredResources);
-        await MaidResources.WriteExtraResources(repoRoot, input, ignored, default);
+        await ModuleResources.WriteExtraResources(repoRoot, input, ignored, default);
         input.InjectFinished();
         await output.FinishedTask;
 

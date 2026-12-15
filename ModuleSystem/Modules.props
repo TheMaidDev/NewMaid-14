@@ -4,6 +4,7 @@
   Generates C# module list at ContentModules.g.cs.
   Imported by Directory.Build.props, so every project sees @(ContentModule) and @(EnabledContentModule).
 
+  Common, Shared, Client and Server metadata tell which projects ("sides") a module has.
   A module is enabled when its Shared project exists.
   Disable present modules with ContentModulesDisabled, comma-separated: -p:ContentModulesDisabled=MaidPrivate
   -->
@@ -14,16 +15,19 @@
 
   <ItemGroup>
     <ContentModule Update="@(ContentModule)"
-                   Present="$([System.IO.File]::Exists('$(MSBuildThisFileDirectory)../%(Identity)/%(Prefix)Shared/%(Prefix)Shared.csproj'))"
+                   Common="$([System.IO.File]::Exists('$(MSBuildThisFileDirectory)../%(Identity)/%(Prefix)Common/%(Prefix)Common.csproj').ToString().ToLowerInvariant())"
+                   Shared="$([System.IO.File]::Exists('$(MSBuildThisFileDirectory)../%(Identity)/%(Prefix)Shared/%(Prefix)Shared.csproj').ToString().ToLowerInvariant())"
+                   Client="$([System.IO.File]::Exists('$(MSBuildThisFileDirectory)../%(Identity)/%(Prefix)Client/%(Prefix)Client.csproj').ToString().ToLowerInvariant())"
+                   Server="$([System.IO.File]::Exists('$(MSBuildThisFileDirectory)../%(Identity)/%(Prefix)Server/%(Prefix)Server.csproj').ToString().ToLowerInvariant())"
                    Enabled="false" />
     <_ContentModuleDisabled Include="$(ContentModulesDisabled.Replace(',', ';'))" />
-    <EnabledContentModule Include="@(ContentModule->WithMetadataValue('Present', 'True'))" />
+    <EnabledContentModule Include="@(ContentModule->WithMetadataValue('Shared', 'true'))" />
     <EnabledContentModule Remove="@(_ContentModuleDisabled)" />
     <ContentModule Update="@(EnabledContentModule)" Enabled="true" />
   </ItemGroup>
 
   <Target Name="CheckContentModules" BeforeTargets="Build">
-    <Error Condition="'%(ContentModule.Optional)' != 'true' And '%(ContentModule.Present)' != 'True'"
+    <Error Condition="'%(ContentModule.Optional)' != 'true' And '%(ContentModule.Shared)' != 'true'"
            Text="Required content module %(ContentModule.Identity) is missing." />
   </Target>
 </Project>
