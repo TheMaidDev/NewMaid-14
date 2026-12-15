@@ -1,6 +1,7 @@
-# Secret: MAID_PRIVATE_CI_TOKEN, a fine-grained token for NewMaidPrivate-14 only, permission "Actions: read and write".
-# Store it ONLY in these environments, both limited to master, staging and stable.
-# The token can read private run logs, and a run logs can contain anything its code prints, so workflows from other branches must not get it.
+# Uses the GitHub App "MaidPrivate Action Runner", installed on NewMaidPrivate-14 only, permission "Actions: read and write".
+# Variable MAID_CI_APP_CLIENT_ID and secret MAID_CI_APP_PRIVATE_KEY (the whole .pem file).
+# Store them ONLY in these environments, both limited to protected branches.
+# The app can read private run logs, and a run logs can contain anything its code prints, so workflows from other branches must not get it.
 # maid-private: pushes to master/staging/stable, no approval
 # maid-private-pr: pull requests, with required reviewers: a maintainer approves each run ("Review deployments")
 name: MaidPrivate Tests
@@ -23,25 +24,32 @@ jobs:
     name: MaidPrivate tests
     if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
-    # Holds MAID_PRIVATE_CI_TOKEN, only for protected branches. PRs wait here until a maintainer approves.
+    # Holds the app's private key, only for protected branches. PRs wait here until a maintainer approves.
     environment: ${{ github.event_name == 'pull_request_target' && 'maid-private-pr' || 'maid-private' }}
     timeout-minutes: 75
     env:
       PRIVATE_REPO: TheMaidDev/NewMaidPrivate-14
       PRIVATE_WORKFLOW: public-tests.yml
-      GH_TOKEN: ${{ secrets.MAID_PRIVATE_CI_TOKEN }}
       PUBLIC_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       CORRELATION_ID: ${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
+      # App tokens expire after an hour, less than this job can take, so each stage gets a new one.
+      - name: Get token to start tests
+        id: start-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.MAID_CI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MAID_CI_APP_PRIVATE_KEY }}
+          owner: TheMaidDev
+          repositories: NewMaidPrivate-14
+          permission-actions: write
+
       - name: Start tests
         id: start
+        env:
+          GH_TOKEN: ${{ steps.start-token.outputs.token }}
         run: |
           set -euo pipefail
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::MAID_PRIVATE_CI_TOKEN is not set, can't start the private tests."
-            exit 1
-          fi
-
           gh workflow run "$PRIVATE_WORKFLOW" --repo "$PRIVATE_REPO" --ref master \
             -f public_sha="$PUBLIC_SHA" -f correlation_id="$CORRELATION_ID"
 
@@ -65,16 +73,27 @@ jobs:
           echo "url=https://github.com/$PRIVATE_REPO/actions/runs/$run_id" >> "$GITHUB_OUTPUT"
           echo "Private run logs: (for maintainers): https://github.com/$PRIVATE_REPO/actions/runs/$run_id"
 
+      - name: Get token to wait for tests
+        id: wait-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.MAID_CI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MAID_CI_APP_PRIVATE_KEY }}
+          owner: TheMaidDev
+          repositories: NewMaidPrivate-14
+          permission-actions: write
+
       - name: Waiting for tests to finish...
-        timeout-minutes: 65 # Just to be sure
+        timeout-minutes: 59 # The token expires after 60
         env:
+          GH_TOKEN: ${{ steps.wait-token.outputs.token }}
           RUN_ID: ${{ steps.start.outputs.run_id }}
           RUN_URL: ${{ steps.start.outputs.url }}
         run: |
           set -euo pipefail
-          # At most 120 checks, 30s apart (about 60 minutes)
+          # At most 110 checks, 30s apart (about 55 minutes)
           conclusion=""
-          for _ in $(seq 1 120); do
+          for _ in $(seq 1 110); do
             sleep 30
             state=$(gh run view "$RUN_ID" --repo "$PRIVATE_REPO" --json status,conclusion --jq '.status + " " + .conclusion') || state=""
             if [ "${state%% *}" = completed ]; then
@@ -84,7 +103,7 @@ jobs:
           done
 
           if [ -z "$conclusion" ]; then
-            echo "::error title=MaidPrivate tests timed out::No result after 60 minutes. Logs (for maintainers): $RUN_URL"
+            echo "::error title=MaidPrivate tests timed out::No result after 55 minutes. Logs (for maintainers): $RUN_URL"
             exit 1
           fi
 
@@ -95,9 +114,21 @@ jobs:
             exit 1
           fi
 
+      - name: Get token to stop the private run
+        id: stop-token
+        if: (cancelled() || failure()) && steps.start.outputs.run_id != ''
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.MAID_CI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MAID_CI_APP_PRIVATE_KEY }}
+          owner: TheMaidDev
+          repositories: NewMaidPrivate-14
+          permission-actions: write
+
       - name: Stop private run if still running
         if: (cancelled() || failure()) && steps.start.outputs.run_id != '' # Runs even if the job was cancelled or failed
         env:
+          GH_TOKEN: ${{ steps.stop-token.outputs.token }}
           RUN_ID: ${{ steps.start.outputs.run_id }}
           RUN_URL: ${{ steps.start.outputs.url }}
         run: |
