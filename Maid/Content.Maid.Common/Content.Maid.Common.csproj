@@ -9,6 +9,11 @@
   </PropertyGroup>
   <Import Project="..\..\MSBuild\Content.props" />
 
+  <PropertyGroup>
+    <ModuleSystemLayoutOnly>true</ModuleSystemLayoutOnly>
+  </PropertyGroup>
+  <Import Project="..\..\ModuleSystem\ModuleSystem.props" />
+
   <Import Project="..\..\RobustToolbox\Imports\Lidgren.props" />
   <Import Project="..\..\RobustToolbox\Imports\Shared.props" />
 

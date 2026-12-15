@@ -1,5 +1,5 @@
 using Robust.Packaging;
-using Content.Maid.Dev;
+using Content.ModuleSystem;
 using Robust.Packaging.AssetProcessing;
 using Robust.Packaging.AssetProcessing.Passes;
 
@@ -12,24 +12,22 @@ namespace Content.Packaging._Maid;
 /// </summary>
 public static class MaidResources
 {
+    /// <summary>Resource roots of the enabled modules, after the upstream Resources folder.</summary>
     public static List<string> ExtraRoots(string contentDir)
     {
-        var roots = new List<string> { Path.Combine(contentDir, "Maid", "Resources") };
-
-        if (MaidModules.PrivateEnabled(contentDir))
-            roots.Add(Path.Combine(contentDir, "MaidPrivate", "Resources"));
-
-        return roots;
+        return ContentModules.Enabled
+            .Select(module => Path.Combine(contentDir, module.ResourcesDirectory))
+            .ToList();
     }
 
     /// <summary>
-    /// Pass that drops every resource excluded by Maid/exclusion.yaml (and MaidPrivate/exclusion.yaml when present), from every root.
-    /// Dev runs and tests hide the same files through Content.Maid.Dev.
+    /// Pass that drops every resource excluded by the modules' resources.yaml, from every root.
+    /// Dev runs and tests hide the same files through Content.ModuleSystem.Dev.
     /// </summary>
     public static AssetPassFilterDrop ExclusionPass(string contentDir)
     {
-        var exclusions = MaidExclusions.Load(contentDir);
-        return new AssetPassFilterDrop(file => exclusions.IsExcluded(file.Path)) { Name = "MaidExclusionsPass" };
+        var rules = ResourceRules.Load(contentDir);
+        return new AssetPassFilterDrop(file => rules.IsExcluded(file.Path)) { Name = "MaidExclusionsPass" };
     }
 
     /// <summary>

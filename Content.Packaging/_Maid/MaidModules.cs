@@ -1,38 +1,28 @@
+using Content.ModuleSystem;
+
 namespace Content.Packaging._Maid;
 
+/// <summary>Module projects and assemblies to package, from <see cref="ContentModules"/>.</summary>
 public static class MaidModules
 {
-    private const string PublicPrefix = "Content.Maid.";
-    private const string PrivatePrefix = "Content.MaidPrivate.";
-
-    public static bool PrivateEnabled(string contentDir)
-    {
-        return File.Exists(Path.Combine(contentDir, ProjectPath(PrivatePrefix + "Shared")));
-    }
-
     public static string ClientLeaf(string contentDir)
     {
-        return (PrivateEnabled(contentDir) ? PrivatePrefix : PublicPrefix) + "Client";
+        return ContentModules.Top.Assembly("Client");
     }
 
     public static string ServerLeaf(string contentDir)
     {
-        return (PrivateEnabled(contentDir) ? PrivatePrefix : PublicPrefix) + "Server";
+        return ContentModules.Top.Assembly("Server");
     }
 
     public static string[] ClientAssemblies(string contentDir)
     {
-        var list = new List<string>
-        {
-            PublicPrefix + "Common",
-            PublicPrefix + "Shared",
-            PublicPrefix + "Client",
-        };
+        var list = new List<string> { ContentModules.Maid.Assembly("Common") };
 
-        if (PrivateEnabled(contentDir))
+        foreach (var module in ContentModules.Enabled)
         {
-            list.Add(PrivatePrefix + "Shared");
-            list.Add(PrivatePrefix + "Client");
+            list.Add(module.Assembly("Shared"));
+            list.Add(module.Assembly("Client"));
         }
 
         return list.ToArray();
@@ -40,7 +30,10 @@ public static class MaidModules
 
     public static string ProjectPath(string assemblyName)
     {
-        var folder = assemblyName.StartsWith(PrivatePrefix) ? "MaidPrivate" : "Maid";
-        return Path.Combine(folder, assemblyName, assemblyName + ".csproj");
+        var module = ContentModules.All
+            .Where(m => assemblyName.StartsWith(m.AssemblyPrefix))
+            .MaxBy(m => m.AssemblyPrefix.Length)!;
+
+        return module.ProjectPath(assemblyName[module.AssemblyPrefix.Length..]);
     }
 }

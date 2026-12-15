@@ -1,41 +1,53 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using YamlDotNet.RepresentationModel;
 
-namespace Content.Maid.Dev;
+namespace Content.ModuleSystem;
 
-public sealed class MaidExclusions
+/// <summary>
+/// Resource rules of all present modules (each module's <see cref="ContentModule.RulesFile"/>).
+/// Paths are normalized: rooted, '/' separators, no trailing slash.
+/// </summary>
+internal sealed class ResourceRules
 {
-    public static readonly string[] ListFiles = ["Maid/exclusion.yaml"];
+    /// Excluded files or folders.
+    public IReadOnlyList<string> Exclusions { get; }
 
-    /// Normalized prefixes: rooted, no trailing slash.
-    public IReadOnlyList<string> Prefixes { get; }
+    public bool IsEmpty => Exclusions.Count == 0;
 
-    public bool IsEmpty => Prefixes.Count == 0;
-
-    public MaidExclusions(IReadOnlyList<string> prefixes)
+    public ResourceRules(IReadOnlyList<string> exclusions)
     {
-        Prefixes = prefixes;
+        Exclusions = exclusions;
     }
 
-    /// <summary>Reads every list that exists under <paramref name="repoRoot"/>.</summary>
-    public static MaidExclusions Load(string repoRoot)
+    /// <summary>
+    /// Reads the rules of every enabled module from the checkout at <paramref name="repoRoot"/>.
+    /// A required module must have a rules file; an optional one may leave it out.
+    /// </summary>
+    public static ResourceRules Load(string repoRoot)
     {
-        var prefixes = new List<string>();
+        var exclusions = new List<string>();
 
-        foreach (var file in ListFiles)
+        foreach (var module in ContentModules.Enabled)
         {
-            var path = Path.Combine(repoRoot, file);
+            var path = Path.Combine(repoRoot, module.RulesFile);
             if (!File.Exists(path))
-                throw new FileNotFoundException($"Exclusion file {path} is defined, but not found");
-            prefixes.AddRange(Parse(File.ReadAllText(path), file));
+            {
+                if (module.Optional)
+                    continue;
+
+                throw new FileNotFoundException($"Resource rules file {path} not found.");
+            }
+
+            exclusions.AddRange(Parse(File.ReadAllText(path), module.RulesFile));
         }
 
-        return new MaidExclusions(prefixes);
+        return new ResourceRules(exclusions);
     }
 
-    /// <summary>Parses one list: a YAML sequence of paths. A file with only comments is an empty list.</summary>
+    /// <summary>Parses one rules file: a YAML sequence of paths. A file with only comments is empty.</summary>
     public static List<string> Parse(string yaml, string source)
     {
         var stream = new YamlStream();
@@ -72,24 +84,19 @@ public sealed class MaidExclusions
         return path;
     }
 
+    /// <summary>Whether <paramref name="path"/> is <paramref name="prefix"/> or inside it.</summary>
+    public static bool IsUnder(string path, string prefix)
+    {
+        return path.StartsWith(prefix, StringComparison.Ordinal) &&
+               (path.Length == prefix.Length || path[prefix.Length] == '/');
+    }
+
     /// <summary>Whether a resource path is excluded. Accepts rooted (<c>/Textures/x.png</c>) or relative (<c>Textures/x.png</c>) paths.</summary>
     public bool IsExcluded(string path)
     {
-        if (Prefixes.Count == 0)
-            return false;
-
         if (!path.StartsWith('/'))
             path = "/" + path;
 
-        foreach (var prefix in Prefixes)
-        {
-            if (path.StartsWith(prefix, StringComparison.Ordinal) &&
-                (path.Length == prefix.Length || path[prefix.Length] == '/'))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return Exclusions.Any(prefix => IsUnder(path, prefix));
     }
 }

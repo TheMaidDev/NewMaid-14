@@ -2,15 +2,16 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
+using Content.ModuleSystem;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Utility;
 
-namespace Content.Maid.Dev;
+namespace Content.ModuleSystem.Dev;
 
 /// <summary>
 /// Wraps a mounted content root so that excluded files look absent: they can't be read, found or listed.
 /// </summary>
-internal sealed class FilteredContentRoot(ResPath prefix, IContentRoot inner, MaidExclusions exclusions) : IContentRoot
+internal sealed class FilteredContentRoot(ResPath prefix, IContentRoot inner, ResourceRules rules) : IContentRoot
 {
     public IContentRoot Inner => inner;
 
@@ -49,6 +50,6 @@ internal sealed class FilteredContentRoot(ResPath prefix, IContentRoot inner, Ma
 
     private bool Hidden(ResPath relPath)
     {
-        return exclusions.IsExcluded((prefix / relPath).ToString());
+        return rules.IsExcluded((prefix / relPath).ToString());
     }
 }

@@ -10,7 +10,7 @@ using Robust.Shared.IoC;
 using Robust.Shared.Log;
 using Robust.Shared.Utility;
 
-namespace Content.Maid.Dev;
+namespace Content.ModuleSystem.Dev;
 
 /// <summary>
 /// The dev client runs unsandboxed so it can load this module.
@@ -94,6 +94,6 @@ internal static class SandboxCheck
 
     private static Exception Changed(string member)
     {
-        return new InvalidOperationException($"Content.Maid.Dev: engine member {member} not found; the engine changed, update SandboxCheck.");
+        return new InvalidOperationException($"Content.ModuleSystem.Dev: engine member {member} not found; the engine changed, update SandboxCheck.");
     }
 }

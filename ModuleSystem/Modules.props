@@ -1,0 +1,29 @@
+<Project>
+  <!--
+  The content modules: the single list that project references.
+  Generates C# module list at ContentModules.g.cs.
+  Imported by Directory.Build.props, so every project sees @(ContentModule) and @(EnabledContentModule).
+
+  A module is enabled when its Shared project exists.
+  Disable present modules with ContentModulesDisabled, comma-separated: -p:ContentModulesDisabled=MaidPrivate
+  -->
+  <ItemGroup>
+    <ContentModule Include="Maid" Prefix="Content.Maid." Optional="false" />
+    <ContentModule Include="MaidPrivate" Prefix="Content.MaidPrivate." Optional="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ContentModule Update="@(ContentModule)"
+                   Present="$([System.IO.File]::Exists('$(MSBuildThisFileDirectory)../%(Identity)/%(Prefix)Shared/%(Prefix)Shared.csproj'))"
+                   Enabled="false" />
+    <_ContentModuleDisabled Include="$(ContentModulesDisabled.Replace(',', ';'))" />
+    <EnabledContentModule Include="@(ContentModule->WithMetadataValue('Present', 'True'))" />
+    <EnabledContentModule Remove="@(_ContentModuleDisabled)" />
+    <ContentModule Update="@(EnabledContentModule)" Enabled="true" />
+  </ItemGroup>
+
+  <Target Name="CheckContentModules" BeforeTargets="Build">
+    <Error Condition="'%(ContentModule.Optional)' != 'true' And '%(ContentModule.Present)' != 'True'"
+           Text="Required content module %(ContentModule.Identity) is missing." />
+  </Target>
+</Project>

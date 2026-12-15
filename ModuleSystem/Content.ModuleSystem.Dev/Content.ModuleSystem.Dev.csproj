@@ -4,9 +4,7 @@
     <WarningsAsErrors>nullable</WarningsAsErrors>
   </PropertyGroup>
   <Import Project="..\..\MSBuild\Content.props" />
-  <ItemGroup>
-    <PackageReference Include="YamlDotNet" />
-  </ItemGroup>
+  <Import Project="..\ModuleSystem.props" />
 
   <Import Project="..\..\RobustToolbox\Imports\Lidgren.props" />
   <Import Project="..\..\RobustToolbox\Imports\Shared.props" />

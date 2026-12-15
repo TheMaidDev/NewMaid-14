@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using Content.ModuleSystem;
 using Robust.Client.ResourceManagement;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Localization;
@@ -14,12 +16,14 @@ namespace Content.IntegrationTests._Maid;
 [TestFixture]
 public sealed class MaidResourcesTest
 {
+    /// Each module ships placeholders named after it: MaidPrivate has MaidPrivatePlaceholder, _MaidPrivate and maid-private-placeholder-text.
     private static IEnumerable<(string Prototype, string Folder, string Locale)> Roots()
     {
-        yield return ("MaidPlaceholder", "_Maid", "maid-placeholder-text");
-#if MAID_PRIVATE
-        yield return ("MaidPrivatePlaceholder", "_MaidPrivate", "maid-private-placeholder-text");
-#endif
+        foreach (var module in ContentModules.Enabled)
+        {
+            var kebab = Regex.Replace(module.Directory, "(?<!^)([A-Z])", "-$1").ToLowerInvariant();
+            yield return ($"{module.Directory}Placeholder", module.ResourceFolder, $"{kebab}-placeholder-text");
+        }
     }
 
     [Test]

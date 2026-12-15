@@ -18,14 +18,12 @@
   </ItemGroup>
   <!-- MAID BEGIN modules -->
   <ItemGroup>
-    <ProjectReference Include="..\Maid\Content.Maid.Client\Content.Maid.Client.csproj" />
-    <ProjectReference Include="..\Maid\Content.Maid.Server\Content.Maid.Server.csproj" />
-    <ProjectReference Include="..\Maid\Content.Maid.Dev\Content.Maid.Dev.csproj" />
+    <ProjectReference Include="@(EnabledContentModule->'..\%(Identity)\%(Prefix)Client\%(Prefix)Client.csproj')" />
+    <ProjectReference Include="@(EnabledContentModule->'..\%(Identity)\%(Prefix)Server\%(Prefix)Server.csproj')" />
+    <ProjectReference Include="..\ModuleSystem\Content.ModuleSystem.Dev\Content.ModuleSystem.Dev.csproj" />
+    <ProjectReference Include="..\Content.Packaging\Content.Packaging.csproj" />
   </ItemGroup>
-  <ItemGroup Condition="'$(MaidPrivateEnabled)' == 'true'">
-    <ProjectReference Include="..\MaidPrivate\Content.MaidPrivate.Client\Content.MaidPrivate.Client.csproj" />
-    <ProjectReference Include="..\MaidPrivate\Content.MaidPrivate.Server\Content.MaidPrivate.Server.csproj" />
-  </ItemGroup>
+  <Import Project="..\ModuleSystem\ModuleSystem.props" />
   <!-- MAID END modules -->
   <Import Project="..\RobustToolbox\MSBuild\Robust.Properties.targets" />
   <Import Project="..\RobustToolbox\MSBuild\Robust.CompNetworkGenerator.targets" />

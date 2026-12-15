@@ -23,19 +23,26 @@
     <File Path="Directory.Packages.props" />
     <File Path="README.md" />
   </Folder>
+  <Folder Name="/ModuleSystem/">
+    <File Path="ModuleSystem/ContentModules.cs" />
+    <File Path="ModuleSystem/ModuleDetection.cs" />
+    <File Path="ModuleSystem/Modules.props" />
+    <File Path="ModuleSystem/ModuleSystem.props" />
+    <File Path="ModuleSystem/ResourceRules.cs" />
+    <Project Path="ModuleSystem/Content.ModuleSystem.Dev/Content.ModuleSystem.Dev.csproj" />
+  </Folder>
   <Folder Name="/Maid/">
     <File Path="Directory.Build.props" />
     <File Path="Maid/LICENSE.TXT" />
-    <File Path="Maid/exclusion.yaml" />
+    <File Path="Maid/resources.yaml" />
     <Project Path="Maid/Content.Maid.Client/Content.Maid.Client.csproj" />
     <Project Path="Maid/Content.Maid.Common/Content.Maid.Common.csproj" />
-    <Project Path="Maid/Content.Maid.Dev/Content.Maid.Dev.csproj" />
     <Project Path="Maid/Content.Maid.Server/Content.Maid.Server.csproj" />
     <Project Path="Maid/Content.Maid.Shared/Content.Maid.Shared.csproj" />
   </Folder>
   <!-- Optional submodule: listed for IDE indexing only. Since we can't do condition disable building. -->
   <Folder Name="/MaidPrivate/">
-    <File Path="MaidPrivate/exclusion.yaml" />
+    <File Path="MaidPrivate/resources.yaml" />
     <Project Path="MaidPrivate/Content.MaidPrivate.Client/Content.MaidPrivate.Client.csproj">
       <Build Project="false" />
     </Project>

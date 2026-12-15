@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Content.ModuleSystem;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Log;
 using Robust.Shared.Utility;
 
-namespace Content.Maid.Dev;
+namespace Content.ModuleSystem.Dev;
 
 // TODO: maybe rewrite that shit with harmony IDK
 internal static class ResourceFilter
@@ -14,18 +15,18 @@ internal static class ResourceFilter
     /// <summary>
     /// Some of the stuff like ReloadManager (hot reload) uses GetContentRoots,
     /// which returns only real roots via DirLoaders.
-    /// So we put all original roots under unexisting `maid-unfiltered`
+    /// So we put all original roots under unexisting `module-unfiltered`
     /// so hot reload still works
     /// </summary>
-    private static readonly ResPath UnfilteredPrefix = new("maid-unfiltered");
+    private static readonly ResPath UnfilteredPrefix = new("module-unfiltered");
 
-    public static void Apply(IResourceManager res, MaidExclusions exclusions, ISawmill log)
+    public static void Apply(IResourceManager res, ResourceRules rules, ISawmill log)
     {
         var rootsField = FindField(res, "_contentRoots");
         var lockObj = FindField(res, "_rootMutateLock").GetValue(res)
-                      ?? throw new InvalidOperationException("Content.Maid.Dev: ResourceManager._rootMutateLock is null.");
+                      ?? throw new InvalidOperationException("Content.ModuleSystem.Dev: ResourceManager._rootMutateLock is null.");
 
-        if (exclusions.IsEmpty)
+        if (rules.IsEmpty)
             return;
 
         lock (lockObj)
@@ -43,20 +44,20 @@ internal static class ResourceFilter
                     continue;
                 }
 
-                filtered.Add((prefix, new FilteredContentRoot(prefix, root, exclusions)));
+                filtered.Add((prefix, new FilteredContentRoot(prefix, root, rules)));
                 originals.Add((UnfilteredPrefix, root));
             }
 
             rootsField.SetValue(res, filtered.Concat(originals).ToArray());
 
-            foreach (var excluded in exclusions.Prefixes)
+            foreach (var excluded in rules.Exclusions)
             {
                 var path = new ResPath(excluded).ToRelativePath();
                 if (!originals.Any(o => o.Item2.FileExists(path) || o.Item2.FindFiles(path).Any()))
                     log.Warning($"Exclusion {excluded} matches no resource.");
             }
 
-            log.Info($"Hiding {exclusions.Prefixes.Count} excluded resource paths in {originals.Count} roots.");
+            log.Info($"Hiding {rules.Exclusions.Count} excluded resource paths in {originals.Count} roots.");
         }
     }
 
@@ -69,6 +70,6 @@ internal static class ResourceFilter
         }
 
         throw new InvalidOperationException(
-            $"Content.Maid.Dev: {obj.GetType()} has no field {name}; the engine changed, update ResourceFilter.");
+            $"Content.ModuleSystem.Dev: {obj.GetType()} has no field {name}; the engine changed, update ResourceFilter.");
     }
 }
