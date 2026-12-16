@@ -4,6 +4,9 @@ on:
   pull_request_target:
     types: [ opened, ready_for_review ]
 
+permissions: # MAID token permissions
+  pull-requests: write
+
 jobs:
   run:
     runs-on: ubuntu-latest

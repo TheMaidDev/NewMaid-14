@@ -7,6 +7,9 @@ on:
     branches:
       - 'staging'
 
+permissions: # MAID token permissions
+  pull-requests: write
+
 jobs:
   add_label:
     runs-on: ubuntu-latest

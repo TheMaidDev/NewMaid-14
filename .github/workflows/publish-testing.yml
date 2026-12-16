@@ -6,8 +6,10 @@ concurrency:
 
 on:
   workflow_dispatch:
-  schedule:
-  - cron: '0 10 * * *'
+  # MAID BEGIN disable testing publish: it uploads to wizden's CDN (fork id wizards-testing) and needs their secrets
+  # schedule:
+  # - cron: '0 10 * * *'
+  # MAID END disable testing publish
 
 jobs:
   build:
