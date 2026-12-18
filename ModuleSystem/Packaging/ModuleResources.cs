@@ -26,57 +26,62 @@ internal static class ModuleResources
 
     /// <summary>
     /// Adds a pass that applies the modules' resources.yaml to every file coming out of <paramref name="input"/>,
-    /// before <paramref name="before"/>: drops excluded files and moves moved ones.
+    /// before <paramref name="before"/>: drops excluded files and serves mapped ones at their new paths.
     /// Dev runs and tests apply the same rules through Content.ModuleSystem.Dev.
     /// </summary>
     public static AssetPass RulesPass(string contentDir, AssetPass input, AssetPass before)
     {
-        var pass = new RulesAssetPass(ResourceRules.Load(contentDir), input) { Name = "ModuleResourceRulesPass" };
+        var roots = new List<string> { Path.Combine(contentDir, "Resources") };
+        roots.AddRange(ExtraRoots(contentDir));
+
+        // Rules never touch engine resources (ResourceRules.Load), so the content roots answer merges.
+        bool Exists(string path) => roots.Any(root => File.Exists(Path.Combine(root, path[1..])));
+
+        var pass = new RulesAssetPass(ResourceRules.Load(contentDir), Exists, input) { Name = "ModuleResourceRulesPass" };
         pass.AddDependency(input).AddBefore(before);
         return pass;
     }
 
     /// <summary>
     /// A pass only receives files from its dependencies and sends to its dependents, and this one sits beside the
-    /// other consumers of the input. So a moved file is injected into the input again under its new path, and
-    /// passed through when it comes back.
+    /// other consumers of the input. So a file served at other paths is injected into the input again once per path,
+    /// and passed through when it comes back.
     /// </summary>
-    private sealed class RulesAssetPass(ResourceRules rules, AssetPass input) : AssetPass
+    private sealed class RulesAssetPass(ResourceRules rules, Func<string, bool> exists, AssetPass input) : AssetPass
     {
-        private readonly HashSet<AssetFile> _moved = new(ReferenceEqualityComparer.Instance);
+        private readonly HashSet<AssetFile> _mapped = new(ReferenceEqualityComparer.Instance);
 
         protected override AssetFileAcceptResult AcceptFile(AssetFile file)
         {
             if (rules.IsEmpty)
                 return AssetFileAcceptResult.Pass;
 
-            lock (_moved)
+            lock (_mapped)
             {
-                if (_moved.Remove(file))
+                if (_mapped.Remove(file))
                     return AssetFileAcceptResult.Pass;
             }
 
-            // Asset paths have no leading slash.
-            var mapped = rules.Map(file.Path)?[1..];
-            if (mapped == file.Path)
+            var targets = rules.Targets(file.Path, exists);
+            if (targets.Count == 1 && targets[0][1..] == file.Path)
                 return AssetFileAcceptResult.Pass;
 
-            // Dropped files are just not sent on.
-            if (mapped != null)
+            // Dropped files are just not sent on. Asset paths have no leading slash.
+            foreach (var target in targets)
             {
-                AssetFile moved = file switch
+                AssetFile mapped = file switch
                 {
-                    AssetFileDisk disk => new AssetFileDisk(mapped, disk.DiskPath),
-                    AssetFileMemory memory => new AssetFileMemory(mapped, memory.Memory),
+                    AssetFileDisk disk => new AssetFileDisk(target[1..], disk.DiskPath),
+                    AssetFileMemory memory => new AssetFileMemory(target[1..], memory.Memory),
                     _ => throw new ArgumentOutOfRangeException(nameof(file), file.GetType(), "Unknown asset file type."),
                 };
 
-                lock (_moved)
+                lock (_mapped)
                 {
-                    _moved.Add(moved);
+                    _mapped.Add(mapped);
                 }
 
-                input.InjectFile(moved);
+                input.InjectFile(mapped);
             }
 
             return AssetFileAcceptResult.Consumed;

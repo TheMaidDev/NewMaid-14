@@ -1,10 +1,13 @@
 # Resource rules of Maid builds: packaging applies them, and dev runs and tests apply them at runtime (Content.ModuleSystem.Dev).
-# An entry is a resource path to remove (a file, or a folder to remove everything under it),
-# or `/To: !Move /From` to serve From (file or folder) at To instead: From disappears and To's original files are dropped.
-# Rule paths must not be equal to or inside each other.
+# An entry is a resource path (file or folder) to remove, or a mapping `/To: /From` (From is a file or folder):
+#   /To: /From         To serves only From's files (To's own are dropped); From stays.
+#   /To: !Move /From   To serves only From's files (To's own are dropped); From is gone.
+#   /To: !Merge /From  To serves its own files plus From's, From winning on the same path; From is gone.
+# Rule paths must not be equal to or inside each other, and must not touch engine resources (RobustToolbox/Resources).
 # Applies to every resource root (Resources and each module's Resources). The test MaidResourceRulesTest checks that dev and packaging agree.
 # Removing something that other prototypes still use breaks loading; the YAML linter and tests show what else must go.
 #
 # - /Textures/Objects/Fun/toys.rsi
 # - /Prototypes/Catalog/Fills
 # - /Audio/Effects/alert.ogg: !Move /Audio/_Maid/Effects/alert.ogg
+# - /Textures/Objects/Fun/crayons.rsi: !Merge /Textures/_Maid/Objects/Fun/crayons.rsi

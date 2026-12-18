@@ -35,6 +35,12 @@ internal static class ResourceFilter
             var filtered = new List<(ResPath, IContentRoot)>();
             var originals = new List<(ResPath, IContentRoot)>();
 
+            bool Exists(string rooted)
+            {
+                var path = new ResPath(rooted).ToRelativePath();
+                return originals.Any(o => o.Item2.FileExists(path));
+            }
+
             foreach (var (prefix, root) in roots)
             {
                 // Only roots mounted at / hold resources; others are mount points like /Assemblies/.
@@ -44,7 +50,7 @@ internal static class ResourceFilter
                     continue;
                 }
 
-                filtered.Add((prefix, new FilteredContentRoot(root, rules)));
+                filtered.Add((prefix, new FilteredContentRoot(root, rules, Exists)));
                 originals.Add((UnfilteredPrefix, root));
             }
 
@@ -56,13 +62,13 @@ internal static class ResourceFilter
                     log.Warning($"Exclusion {excluded} matches no resource.");
             }
 
-            foreach (var move in rules.Moves)
+            foreach (var map in rules.Mappings)
             {
-                if (!MatchesAny(originals, move.From))
-                    log.Warning($"Move {move.To}: {ResourceRules.MoveTag} {move.From} moves no resource.");
+                if (!MatchesAny(originals, map.From))
+                    log.Warning($"Mapping {map.To}: {map.From} ({map.Kind}) matches no resource.");
             }
 
-            log.Info($"Applying {rules.Exclusions.Count} exclusions and {rules.Moves.Count} moves in {originals.Count} roots.");
+            log.Info($"Applying {rules.Exclusions.Count} exclusions and {rules.Mappings.Count} mappings in {originals.Count} roots.");
         }
     }
 

@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq;
 using Content.ModuleSystem;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Utility;
@@ -9,9 +11,10 @@ namespace Content.ModuleSystem.Dev;
 
 /// <summary>
 /// Wraps a content root mounted at / so it serves what packaging would ship from it: excluded, moved-away and
-/// replaced files look absent (can't be read, found or listed), and moved files appear at their new path.
+/// replaced files look absent (can't be read, found or listed), and mapped files appear at their new paths.
+/// <paramref name="exists"/> tells whether a rooted path is a file in any unfiltered root; merges need it.
 /// </summary>
-internal sealed class FilteredContentRoot(IContentRoot inner, ResourceRules rules) : IContentRoot
+internal sealed class FilteredContentRoot(IContentRoot inner, ResourceRules rules, Func<string, bool> exists) : IContentRoot
 {
     public IContentRoot Inner => inner;
 
@@ -22,7 +25,7 @@ internal sealed class FilteredContentRoot(IContentRoot inner, ResourceRules rule
 
     public bool TryGetFile(ResPath relPath, [NotNullWhen(true)] out Stream? stream)
     {
-        if (rules.Source(Rooted(relPath)) is not { } source)
+        if (rules.Source(Rooted(relPath), exists) is not { } source)
         {
             stream = null;
             return false;
@@ -33,50 +36,46 @@ internal sealed class FilteredContentRoot(IContentRoot inner, ResourceRules rule
 
     public bool FileExists(ResPath relPath)
     {
-        return rules.Source(Rooted(relPath)) is { } source && inner.FileExists(Relative(source));
+        return rules.Source(Rooted(relPath), exists) is { } source && inner.FileExists(Relative(source));
     }
 
     public IEnumerable<ResPath> FindFiles(ResPath path)
     {
         var dir = Rooted(path);
+        var found = new HashSet<string>();
 
-        // Files that stay where they are.
-        foreach (var file in inner.FindFiles(path))
-        {
-            var rooted = Rooted(file);
-            if (rules.Map(rooted) == rooted)
-                yield return file;
-        }
-
-        // Files moved into the searched folder from anywhere.
-        foreach (var move in rules.Moves)
+        // Inner files inside the searched folder, plus the sources of mappings that serve files into it.
+        var candidates = inner.FindFiles(path).Select(Rooted);
+        foreach (var map in rules.Mappings)
         {
             string search;
-            if (Contains(dir, move.To))
-                search = move.From;
-            else if (ResourceRules.IsUnder(dir, move.To))
-                search = move.From + dir[move.To.Length..];
+            if (Contains(dir, map.To))
+                search = map.From;
+            else if (ResourceRules.IsUnder(dir, map.To))
+                search = map.From + dir[map.To.Length..];
             else
                 continue;
 
             var searchPath = Relative(search);
             if (inner.FileExists(searchPath))
-                yield return Relative(rules.Map(search)!);
+                candidates = candidates.Append(search);
 
-            foreach (var file in inner.FindFiles(searchPath))
+            candidates = candidates.Concat(inner.FindFiles(searchPath).Select(Rooted));
+        }
+
+        foreach (var file in candidates)
+        {
+            foreach (var target in rules.Targets(file, exists))
             {
-                yield return Relative(rules.Map(Rooted(file))!);
+                if (Contains(dir, target) && found.Add(target))
+                    yield return Relative(target);
             }
         }
     }
 
     public IEnumerable<string> GetRelativeFilePaths()
     {
-        foreach (var file in inner.GetRelativeFilePaths())
-        {
-            if (rules.Map(file) is { } mapped)
-                yield return mapped;
-        }
+        return inner.GetRelativeFilePaths().SelectMany(file => rules.Targets(file, exists)).Distinct();
     }
 
     // GetEntries is left to the interface default, which lists through FindFiles.

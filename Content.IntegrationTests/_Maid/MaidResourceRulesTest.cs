@@ -80,39 +80,62 @@ public sealed class MaidResourceRulesTest
     }
 
     [Test]
-    public void MoveRules()
+    public void MappingRules()
     {
         var rules = ResourceRules.FromText(("""
-            - /Textures/Excluded
-            - /Textures/Old.rsi: !Move /Textures/_Maid/New.rsi
-            - /Audio/a.ogg: !Move /Audio/_Maid/b.ogg
+            - /Excluded
+            - /Copy: /_Maid/Copy
+            - /Move.rsi: !Move /_Maid/Move.rsi
+            - /Merge: !Merge /_Maid/Merge
+            - /File.ogg: !Move /_Maid/File.ogg
             """, "test.yaml"));
 
-        Assert.That(rules.Exclusions, Is.EqualTo(new[] { "/Textures/Excluded" }));
-        Assert.That(rules.Moves, Has.Count.EqualTo(2));
-
-        Assert.Multiple(() =>
+        // Files in the roots before rules.
+        var files = new HashSet<string>
         {
-            // Moved files appear at the target, the source and the target's own files are gone.
-            Assert.That(rules.Map("/Textures/_Maid/New.rsi/meta.json"), Is.EqualTo("/Textures/Old.rsi/meta.json"));
-            Assert.That(rules.Map("Textures/_Maid/New.rsi/meta.json"), Is.EqualTo("/Textures/Old.rsi/meta.json"));
-            Assert.That(rules.Map("/Textures/Old.rsi/meta.json"), Is.Null);
-            Assert.That(rules.Map("/Audio/_Maid/b.ogg"), Is.EqualTo("/Audio/a.ogg"));
-            Assert.That(rules.Map("/Textures/Excluded/x.png"), Is.Null);
-            Assert.That(rules.Map("/Textures/Old.rsi2/x.png"), Is.EqualTo("/Textures/Old.rsi2/x.png"));
+            "/Excluded/a", "/Copy/old", "/_Maid/Copy/new", "/Move.rsi/old.png", "/_Maid/Move.rsi/new.png",
+            "/Merge/old", "/Merge/both", "/_Maid/Merge/new", "/_Maid/Merge/both", "/File.ogg", "/_Maid/File.ogg", "/Other",
+        };
 
-            Assert.That(rules.Source("/Textures/Old.rsi/meta.json"), Is.EqualTo("/Textures/_Maid/New.rsi/meta.json"));
-            Assert.That(rules.Source("/Textures/_Maid/New.rsi/meta.json"), Is.Null);
-            Assert.That(rules.Source("/Audio/a.ogg"), Is.EqualTo("/Audio/_Maid/b.ogg"));
-            Assert.That(rules.Source("/Textures/Excluded/x.png"), Is.Null);
-        });
+        // Expected result: VFS path -> root path served there.
+        var expected = new Dictionary<string, string>
+        {
+            ["/Copy/new"] = "/_Maid/Copy/new",
+            ["/_Maid/Copy/new"] = "/_Maid/Copy/new",
+            ["/Move.rsi/new.png"] = "/_Maid/Move.rsi/new.png",
+            ["/Merge/old"] = "/Merge/old",
+            ["/Merge/both"] = "/_Maid/Merge/both",
+            ["/Merge/new"] = "/_Maid/Merge/new",
+            ["/File.ogg"] = "/_Maid/File.ogg",
+            ["/Other"] = "/Other",
+        };
+
+        var served = new Dictionary<string, string>();
+        foreach (var file in files)
+        {
+            foreach (var target in rules.Targets(file, files.Contains))
+            {
+                Assert.That(served.TryAdd(target, file), $"{target} served from both {served.GetValueOrDefault(target)} and {file}");
+            }
+        }
+
+        Assert.That(served, Is.EquivalentTo(expected));
+
+        // Source is the inverse, for served and unserved paths. It names the root path to read without checking that it exists.
+        foreach (var path in files.Union(expected.Keys))
+        {
+            var source = rules.Source(path, files.Contains);
+            Assert.That(source != null && files.Contains(source) ? source : null, Is.EqualTo(expected.GetValueOrDefault(path)), path);
+        }
+
+        Assert.That(rules.Targets("_Maid/Move.rsi/new.png", files.Contains), Is.EqualTo(new[] { "/Move.rsi/new.png" }));
 
         // Overlapping rule paths, also across files, and malformed entries are errors.
         Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- /A: !Move /A/B", "a")));
-        Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- /A", "a"), ("- /A/B: !Move /C", "b")));
-        Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- /A: /B", "a")));
+        Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- /A", "a"), ("- /A/B: /C", "b")));
         Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- /A: !Copy /B", "a")));
         Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- !Move /A", "a")));
+        Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- /A: B", "a")));
     }
 
     /// <summary>
