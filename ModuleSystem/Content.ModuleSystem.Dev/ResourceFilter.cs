@@ -44,7 +44,7 @@ internal static class ResourceFilter
                     continue;
                 }
 
-                filtered.Add((prefix, new FilteredContentRoot(prefix, root, rules)));
+                filtered.Add((prefix, new FilteredContentRoot(root, rules)));
                 originals.Add((UnfilteredPrefix, root));
             }
 
@@ -52,13 +52,24 @@ internal static class ResourceFilter
 
             foreach (var excluded in rules.Exclusions)
             {
-                var path = new ResPath(excluded).ToRelativePath();
-                if (!originals.Any(o => o.Item2.FileExists(path) || o.Item2.FindFiles(path).Any()))
+                if (!MatchesAny(originals, excluded))
                     log.Warning($"Exclusion {excluded} matches no resource.");
             }
 
-            log.Info($"Hiding {rules.Exclusions.Count} excluded resource paths in {originals.Count} roots.");
+            foreach (var move in rules.Moves)
+            {
+                if (!MatchesAny(originals, move.From))
+                    log.Warning($"Move {move.To}: {ResourceRules.MoveTag} {move.From} moves no resource.");
+            }
+
+            log.Info($"Applying {rules.Exclusions.Count} exclusions and {rules.Moves.Count} moves in {originals.Count} roots.");
         }
+    }
+
+    private static bool MatchesAny(List<(ResPath, IContentRoot)> roots, string rooted)
+    {
+        var path = new ResPath(rooted).ToRelativePath();
+        return roots.Any(o => o.Item2.FileExists(path) || o.Item2.FindFiles(path).Any());
     }
 
     private static FieldInfo FindField(object obj, string name)

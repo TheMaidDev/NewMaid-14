@@ -6,7 +6,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Robust.Packaging;
 using Robust.Packaging.AssetProcessing;
-using Robust.Packaging.AssetProcessing.Passes;
 
 namespace Content.ModuleSystem.Packaging;
 
@@ -26,13 +25,62 @@ internal static class ModuleResources
     }
 
     /// <summary>
-    /// Pass that drops every resource excluded by the modules' resources.yaml, from every root.
-    /// Dev runs and tests hide the same files through Content.ModuleSystem.Dev.
+    /// Adds a pass that applies the modules' resources.yaml to every file coming out of <paramref name="input"/>,
+    /// before <paramref name="before"/>: drops excluded files and moves moved ones.
+    /// Dev runs and tests apply the same rules through Content.ModuleSystem.Dev.
     /// </summary>
-    public static AssetPassFilterDrop ExclusionPass(string contentDir)
+    public static AssetPass RulesPass(string contentDir, AssetPass input, AssetPass before)
     {
-        var rules = ResourceRules.Load(contentDir);
-        return new AssetPassFilterDrop(file => rules.IsExcluded(file.Path)) { Name = "ModuleExclusionsPass" };
+        var pass = new RulesAssetPass(ResourceRules.Load(contentDir), input) { Name = "ModuleResourceRulesPass" };
+        pass.AddDependency(input).AddBefore(before);
+        return pass;
+    }
+
+    /// <summary>
+    /// A pass only receives files from its dependencies and sends to its dependents, and this one sits beside the
+    /// other consumers of the input. So a moved file is injected into the input again under its new path, and
+    /// passed through when it comes back.
+    /// </summary>
+    private sealed class RulesAssetPass(ResourceRules rules, AssetPass input) : AssetPass
+    {
+        private readonly HashSet<AssetFile> _moved = new(ReferenceEqualityComparer.Instance);
+
+        protected override AssetFileAcceptResult AcceptFile(AssetFile file)
+        {
+            if (rules.IsEmpty)
+                return AssetFileAcceptResult.Pass;
+
+            lock (_moved)
+            {
+                if (_moved.Remove(file))
+                    return AssetFileAcceptResult.Pass;
+            }
+
+            // Asset paths have no leading slash.
+            var mapped = rules.Map(file.Path)?[1..];
+            if (mapped == file.Path)
+                return AssetFileAcceptResult.Pass;
+
+            // Dropped files are just not sent on.
+            if (mapped != null)
+            {
+                AssetFile moved = file switch
+                {
+                    AssetFileDisk disk => new AssetFileDisk(mapped, disk.DiskPath),
+                    AssetFileMemory memory => new AssetFileMemory(mapped, memory.Memory),
+                    _ => throw new ArgumentOutOfRangeException(nameof(file), file.GetType(), "Unknown asset file type."),
+                };
+
+                lock (_moved)
+                {
+                    _moved.Add(moved);
+                }
+
+                input.InjectFile(moved);
+            }
+
+            return AssetFileAcceptResult.Consumed;
+        }
     }
 
     /// <summary>

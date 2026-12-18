@@ -79,6 +79,42 @@ public sealed class MaidResourceRulesTest
             string.Join("\n", problems.Take(MaxReported)));
     }
 
+    [Test]
+    public void MoveRules()
+    {
+        var rules = ResourceRules.FromText(("""
+            - /Textures/Excluded
+            - /Textures/Old.rsi: !Move /Textures/_Maid/New.rsi
+            - /Audio/a.ogg: !Move /Audio/_Maid/b.ogg
+            """, "test.yaml"));
+
+        Assert.That(rules.Exclusions, Is.EqualTo(new[] { "/Textures/Excluded" }));
+        Assert.That(rules.Moves, Has.Count.EqualTo(2));
+
+        Assert.Multiple(() =>
+        {
+            // Moved files appear at the target, the source and the target's own files are gone.
+            Assert.That(rules.Map("/Textures/_Maid/New.rsi/meta.json"), Is.EqualTo("/Textures/Old.rsi/meta.json"));
+            Assert.That(rules.Map("Textures/_Maid/New.rsi/meta.json"), Is.EqualTo("/Textures/Old.rsi/meta.json"));
+            Assert.That(rules.Map("/Textures/Old.rsi/meta.json"), Is.Null);
+            Assert.That(rules.Map("/Audio/_Maid/b.ogg"), Is.EqualTo("/Audio/a.ogg"));
+            Assert.That(rules.Map("/Textures/Excluded/x.png"), Is.Null);
+            Assert.That(rules.Map("/Textures/Old.rsi2/x.png"), Is.EqualTo("/Textures/Old.rsi2/x.png"));
+
+            Assert.That(rules.Source("/Textures/Old.rsi/meta.json"), Is.EqualTo("/Textures/_Maid/New.rsi/meta.json"));
+            Assert.That(rules.Source("/Textures/_Maid/New.rsi/meta.json"), Is.Null);
+            Assert.That(rules.Source("/Audio/a.ogg"), Is.EqualTo("/Audio/_Maid/b.ogg"));
+            Assert.That(rules.Source("/Textures/Excluded/x.png"), Is.Null);
+        });
+
+        // Overlapping rule paths, also across files, and malformed entries are errors.
+        Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- /A: !Move /A/B", "a")));
+        Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- /A", "a"), ("- /A/B: !Move /C", "b")));
+        Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- /A: /B", "a")));
+        Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- /A: !Copy /B", "a")));
+        Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- !Move /A", "a")));
+    }
+
     /// <summary>
     /// Runs the client resource inputs (upstream Resources plus module roots) through the real Maid packaging pass
     /// and returns what comes out, before the engine's own preset passes (RSI packing etc.) change anything.
@@ -86,11 +122,10 @@ public sealed class MaidResourceRulesTest
     private static async Task<Dictionary<string, long>> PackagedFiles(string repoRoot, IReadOnlySet<string> ignored)
     {
         var input = new AssetPassPipe { Name = "MaidTestInput" };
-        var rules = ModuleResources.ExclusionPass(repoRoot);
         var output = new CollectPass { Name = "MaidTestOutput" };
+        var rules = ModuleResources.RulesPass(repoRoot, input, output);
 
         output.AddDependency(input);
-        rules.AddDependency(input).AddBefore(output);
         AssetGraph.CalculateGraph([input, rules, output]);
 
         await RobustClientPackaging.WriteClientResources(repoRoot, input, SharedPackaging.AdditionalIgnoredResources);

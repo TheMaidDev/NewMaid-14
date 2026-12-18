@@ -174,8 +174,7 @@ public static class ServerPackaging
         var passes = graph.AllPasses.ToList();
 
         // MAID BEGIN exclusions
-        var maidExclusionsPass = ModuleResources.ExclusionPass(contentDir);
-        maidExclusionsPass.AddDependency(graph.InputResources).AddBefore(graph.PresetPassesResources);
+        var maidExclusionsPass = ModuleResources.RulesPass(contentDir, graph.InputResources, graph.PresetPassesResources);
         passes.Add(maidExclusionsPass);
         // MAID END exclusions
 

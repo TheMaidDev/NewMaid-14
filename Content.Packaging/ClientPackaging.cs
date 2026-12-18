@@ -76,8 +76,7 @@ public static class ClientPackaging
         };
         dropSvgPass.AddDependency(graph.Input).AddBefore(graph.PresetPasses);
 
-        var maidExclusionsPass = ModuleResources.ExclusionPass(contentDir); // MAID exclusions
-        maidExclusionsPass.AddDependency(graph.Input).AddBefore(graph.PresetPasses); // MAID exclusions
+        var maidExclusionsPass = ModuleResources.RulesPass(contentDir, graph.Input, graph.PresetPasses); // MAID exclusions
 
         AssetGraph.CalculateGraph([pass, dropSvgPass, maidExclusionsPass, ..graph.AllPasses], logger); // MAID exclusions
 
