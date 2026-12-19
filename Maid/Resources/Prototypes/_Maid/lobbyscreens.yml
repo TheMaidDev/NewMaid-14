@@ -1,0 +1,23 @@
+# Replaces upstream's /Prototypes/lobbyscreens.yml (see Maid/resources.yaml).
+# Images live in Textures/_Maid/LobbyScreens and are served at /Textures/LobbyScreens.
+
+- type: lobbyBackground
+  id: Brig
+  background: /Textures/LobbyScreens/brig.webp
+  title: lobby-state-background-maid-brig-title
+  artist: lobby-state-background-maid-brig-artist
+
+- type: lobbyBackground
+  id: Background
+  background: /Textures/LobbyScreens/background.webp
+  title: lobby-state-background-maid-background-title
+
+- type: lobbyBackground
+  id: MilkyWay
+  background: /Textures/LobbyScreens/milkyway.png
+  title: lobby-state-background-maid-milkyway-title
+
+- type: lobbyBackground
+  id: VanGogh
+  background: /Textures/LobbyScreens/vangogh.png
+  title: lobby-state-background-maid-vangogh-title

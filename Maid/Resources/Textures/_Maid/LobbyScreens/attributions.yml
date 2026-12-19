@@ -1,0 +1,9 @@
+- files: ["brig.webp"]
+  license: "TODO"
+  copyright: "Waggier"
+  source: "https://github.com/TheMaidDev/Maid-14/tree/master/Resources/Textures/_Maid/LobbyScreens"
+
+- files: ["background.webp", "milkyway.png", "vangogh.png"]
+  license: "TODO"
+  copyright: "Unknown"
+  source: "https://github.com/TheMaidDev/Maid-14/tree/master/Resources/Textures/_Maid/LobbyScreens"

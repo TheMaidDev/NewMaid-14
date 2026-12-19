@@ -14,3 +14,7 @@
 
 # Branding: Maid logo, window icons and splash replace the upstream ones.
 - /Textures/Logo: !Move /Textures/_Maid/Logo
+
+# Lobby screens: only Maid backgrounds rotate; upstream's images and prototypes are replaced.
+- /Textures/LobbyScreens: !Move /Textures/_Maid/LobbyScreens
+- /Prototypes/lobbyscreens.yml: !Move /Prototypes/_Maid/lobbyscreens.yml
