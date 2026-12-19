@@ -1,4 +1,5 @@
 using System;
+using Content.Maid.Common; // MAID overrides
 using Robust.Client;
 using Robust.Client.UserInterface;
 using Robust.Shared.Configuration;
@@ -21,8 +22,9 @@ namespace Content.Client.Launcher
         [Dependency] private IConfigurationManager _cfg = default!;
         [Dependency] private IClipboardManager _clipboard = default!;
         [Dependency] private ILogManager _logManager = default!;
+        [Dependency] private CommonOverrides _overrides = default!; // MAID overrides
 
-        private LauncherConnectingGui? _control;
+        private Control? _control; // MAID overrides: was LauncherConnectingGui
         private ISawmill _sawmill = default!;
 
         private Page _currentPage;
@@ -61,7 +63,12 @@ namespace Content.Client.Launcher
 
         protected override void Startup()
         {
-            _control = new LauncherConnectingGui(this, _random, _prototypeManager, _cfg, _clipboard);
+            // MAID BEGIN overrides
+            /* _control = new LauncherConnectingGui(this, _random, _prototypeManager, _cfg, _clipboard); */
+            _control = _overrides.ConnectingWindow is { } connectingWindow
+                ? (Control) connectingWindow(this)
+                : new LauncherConnectingGui(this, _random, _prototypeManager, _cfg, _clipboard);
+            // MAID END overrides
 
             _sawmill = _logManager.GetSawmill("launcher-ui");
 

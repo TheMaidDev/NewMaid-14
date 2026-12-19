@@ -1,0 +1,46 @@
+<Control xmlns="https://spacestation14.io"
+         xmlns:launcher="clr-namespace:Content.Maid.Client.Launcher"
+         xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls;assembly=Content.Client">
+    <launcher:ShaderBackground Name="Background" />
+
+    <BoxContainer Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="4">
+        <!-- Login tip, above the bar -->
+        <PanelContainer Name="LoginTips" StyleClasses="BackgroundPanel" Margin="0 0 0 10" MaxWidth="600" HorizontalAlignment="Center">
+            <BoxContainer Orientation="Vertical">
+                <controls:StripeBack>
+                    <Label Name="LoginTipTitle" StyleClasses="LabelHeading" Align="Center" />
+                </controls:StripeBack>
+                <RichTextLabel Name="LoginTip" Margin="5" />
+            </BoxContainer>
+        </PanelContainer>
+
+        <!-- Status bar -->
+        <PanelContainer MinWidth="900" MinHeight="60" StyleClasses="MaidTexturedBackground">
+            <BoxContainer Orientation="Horizontal" VerticalAlignment="Center" Margin="8">
+                <Control HorizontalExpand="True">
+                    <BoxContainer Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <BoxContainer Orientation="Horizontal" Name="ConnectingStatus" VerticalAlignment="Center">
+                            <Label StyleClasses="LabelHeading" Text="{Loc 'connecting-in-progress'}" Margin="0 0 12 0" />
+                            <Label Name="ConnectStatus" StyleClasses="LabelHeading" />
+                        </BoxContainer>
+                        <BoxContainer Orientation="Horizontal" Name="Disconnected" Visible="False" VerticalAlignment="Center">
+                            <Label Text="{Loc 'connecting-disconnected'}" StyleClasses="LabelHeading" Margin="0 0 12 0" />
+                            <Label Name="DisconnectReason" StyleClasses="LabelHeading" />
+                        </BoxContainer>
+                        <RichTextLabel Name="ConnectFailReason" Visible="False" VerticalAlignment="Center" />
+                    </BoxContainer>
+                </Control>
+
+                <BoxContainer Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Name="ExitButton" StyleClasses="ButtonBig" Text="{Loc 'connecting-exit'}" Margin="2 0" />
+                    <Button Name="RetryButton" StyleClasses="ButtonBig" Text="{Loc 'connecting-retry'}" Margin="2 0" Visible="False" />
+                    <Button Name="ReconnectButton" StyleClasses="ButtonBig" Text="{Loc 'connecting-reconnect'}" Margin="2 0" Visible="False" />
+                    <Button Name="CopyButton" StyleClasses="ButtonBig" Text="{Loc 'connecting-copy'}" Margin="2 0" Visible="False" />
+                </BoxContainer>
+            </BoxContainer>
+        </PanelContainer>
+    </BoxContainer>
+
+    <Label Name="ConnectingAddress" StyleClasses="LabelSubText" Margin="4"
+           HorizontalAlignment="Left" VerticalAlignment="Bottom" />
+</Control>

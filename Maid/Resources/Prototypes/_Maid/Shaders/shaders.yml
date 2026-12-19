@@ -1,0 +1,5 @@
+# Animated monochrome noise; ignores the drawn texture. Background of the connecting screen.
+- type: shader
+  id: MaidMonochromeSignalDrift
+  kind: source
+  path: "/Textures/_Maid/Shaders/monochrome_signal_drift.swsl"
