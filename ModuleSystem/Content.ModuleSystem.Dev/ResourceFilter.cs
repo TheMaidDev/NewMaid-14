@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using Content.ModuleSystem;
@@ -9,6 +10,10 @@ using Robust.Shared.Utility;
 
 namespace Content.ModuleSystem.Dev;
 
+/// <summary>
+/// Replaces the mounted content folders (upstream Resources and the module roots) with one
+/// <see cref="VirtualContentRoot"/>, so dev runs and tests serve the same layout packaging ships.
+/// </summary>
 // TODO: maybe rewrite that shit with harmony IDK
 internal static class ResourceFilter
 {
@@ -20,62 +25,65 @@ internal static class ResourceFilter
     /// </summary>
     private static readonly ResPath UnfilteredPrefix = new("module-unfiltered");
 
-    public static void Apply(IResourceManager res, ResourceRules rules, ISawmill log)
+    public static void Apply(IResourceManager res, string repoRoot, ISawmill log)
     {
         var rootsField = FindField(res, "_contentRoots");
         var lockObj = FindField(res, "_rootMutateLock").GetValue(res)
                       ?? throw new InvalidOperationException("Content.ModuleSystem.Dev: ResourceManager._rootMutateLock is null.");
 
-        if (rules.IsEmpty)
-            return;
+        var layout = LayoutCache.Get(repoRoot, log);
+        foreach (var warning in layout.Warnings)
+        {
+            log.Warning(warning);
+        }
+
+        var expected = ResourceLayout.RootDirectories(repoRoot).Where(Directory.Exists).ToHashSet();
 
         lock (lockObj)
         {
             var roots = ((ResPath prefix, IContentRoot root)[]) rootsField.GetValue(res)!;
-            var filtered = new List<(ResPath, IContentRoot)>();
-            var originals = new List<(ResPath, IContentRoot)>();
-
-            bool Exists(string rooted)
-            {
-                var path = new ResPath(rooted).ToRelativePath();
-                return originals.Any(o => o.Item2.FileExists(path));
-            }
+            var result = new List<(ResPath, IContentRoot)>();
+            var replaced = new List<(ResPath, IContentRoot)>();
+            var found = new HashSet<string>();
+            var insertAt = -1;
 
             foreach (var (prefix, root) in roots)
             {
-                // Only roots mounted at / hold resources; others are mount points like /Assemblies/.
-                if (prefix != ResPath.Root || root is FilteredContentRoot)
+                // Only folders mounted at / hold resources; others are mount points like /Assemblies/.
+                if (prefix == ResPath.Root && DirectoryOf(root) is { } dir && expected.Contains(dir))
                 {
-                    filtered.Add((prefix, root));
+                    if (insertAt < 0)
+                        insertAt = result.Count;
+
+                    found.Add(dir);
+                    replaced.Add((UnfilteredPrefix, root));
                     continue;
                 }
 
-                filtered.Add((prefix, new FilteredContentRoot(root, rules, Exists)));
-                originals.Add((UnfilteredPrefix, root));
+                result.Add((prefix, root));
             }
 
-            rootsField.SetValue(res, filtered.Concat(originals).ToArray());
-
-            foreach (var excluded in rules.Exclusions)
+            if (found.Count != expected.Count)
             {
-                if (!MatchesAny(originals, excluded))
-                    log.Warning($"Exclusion {excluded} matches no resource.");
+                throw new InvalidOperationException(
+                    $"Content.ModuleSystem.Dev: content roots not mounted at /: {string.Join(", ", expected.Except(found))}.");
             }
 
-            foreach (var map in rules.Mappings)
-            {
-                if (!MatchesAny(originals, map.From))
-                    log.Warning($"Mapping {map.To}: {map.From} ({map.Kind}) matches no resource.");
-            }
-
-            log.Info($"Applying {rules.Exclusions.Count} exclusions and {rules.Mappings.Count} mappings in {originals.Count} roots.");
+            result.Insert(insertAt, (ResPath.Root, new VirtualContentRoot(log)));
+            rootsField.SetValue(res, result.Concat(replaced).ToArray());
         }
+
+        log.Info($"Serving {layout.Paths.Count} content resource files from {expected.Count} roots as one layout.");
     }
 
-    private static bool MatchesAny(List<(ResPath, IContentRoot)> roots, string rooted)
+    /// <summary>The disk folder of an engine DirLoader, normalized like <see cref="ResourceLayout.RootDirectories"/>.</summary>
+    private static string? DirectoryOf(IContentRoot root)
     {
-        var path = new ResPath(rooted).ToRelativePath();
-        return roots.Any(o => o.Item2.FileExists(path) || o.Item2.FindFiles(path).Any());
+        if (root.GetType().Name != "DirLoader")
+            return null;
+
+        var info = (DirectoryInfo) FindField(root, "_directory").GetValue(root)!;
+        return Path.TrimEndingDirectorySeparator(Path.GetFullPath(info.FullName));
     }
 
     private static FieldInfo FindField(object obj, string name)

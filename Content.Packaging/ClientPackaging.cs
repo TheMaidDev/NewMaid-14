@@ -76,9 +76,7 @@ public static class ClientPackaging
         };
         dropSvgPass.AddDependency(graph.Input).AddBefore(graph.PresetPasses);
 
-        var maidExclusionsPass = ModuleResources.RulesPass(contentDir, graph.Input, graph.PresetPasses); // MAID exclusions
-
-        AssetGraph.CalculateGraph([pass, dropSvgPass, maidExclusionsPass, ..graph.AllPasses], logger); // MAID exclusions
+        AssetGraph.CalculateGraph([pass, dropSvgPass, ..graph.AllPasses], logger);
 
         var inputPass = graph.Input;
 
@@ -89,22 +87,24 @@ public static class ClientPackaging
             [ "Content.Client", "Content.Shared", "Content.Shared.Database", ..ModulePackaging.ClientAssemblies ], // MAID modules
             cancel: cancel);
 
-        await RobustClientPackaging.WriteClientResources(
-            contentDir,
-            inputPass,
-            SharedPackaging.AdditionalIgnoredResources,
-            cancel);
-
-        // MAID BEGIN resource roots
-        await ModuleResources.WriteExtraResources(
+        // MAID BEGIN resource layout
+        await ModuleResources.WriteResources(
             contentDir,
             inputPass,
             RobustClientPackaging.ClientIgnoredResources
                 .Union(RobustSharedPackaging.SharedIgnoredResources)
                 .Union(SharedPackaging.AdditionalIgnoredResources)
                 .ToHashSet(),
+            logger,
             cancel);
-        // MAID END resource roots
+        /*
+        await RobustClientPackaging.WriteClientResources(
+            contentDir,
+            inputPass,
+            SharedPackaging.AdditionalIgnoredResources,
+            cancel);
+        */
+        // MAID END resource layout
 
         inputPass.InjectFinished();
     }

@@ -173,11 +173,6 @@ public static class ServerPackaging
         var graph = new RobustServerAssetGraph();
         var passes = graph.AllPasses.ToList();
 
-        // MAID BEGIN exclusions
-        var maidExclusionsPass = ModuleResources.RulesPass(contentDir, graph.InputResources, graph.PresetPassesResources);
-        passes.Add(maidExclusionsPass);
-        // MAID END exclusions
-
         pass.Dependencies.Add(new AssetPassDependency(graph.Output.Name));
 
         // Include a TOML config file - include the ss14 one from Resources if possible, using the RT one as a fallback.
@@ -222,23 +217,35 @@ public static class ServerPackaging
             contentAssemblies,
             cancel: cancel);
 
+        // MAID BEGIN resource layout
+        // Same ignore sets as RobustServerPackaging.WriteServerResources: content skips the additional ones too.
+        var maidServerIgnored = RobustServerPackaging.ServerIgnoresResources
+            .Union(RobustSharedPackaging.SharedIgnoredResources)
+            .ToHashSet();
+
+        await ModuleResources.WriteResources(
+            contentDir,
+            inputPassResources,
+            maidServerIgnored
+                .Union(ServerContentIgnoresResources)
+                .Union(SharedPackaging.AdditionalIgnoredResources)
+                .ToHashSet(),
+            logger,
+            cancel);
+
+        await RobustSharedPackaging.DoResourceCopy(
+            Path.Combine("RobustToolbox", "Resources"),
+            inputPassResources,
+            maidServerIgnored,
+            cancel: cancel);
+        /*
         await RobustServerPackaging.WriteServerResources(
             contentDir,
             inputPassResources,
             ServerContentIgnoresResources.Concat(SharedPackaging.AdditionalIgnoredResources).ToHashSet(),
             cancel);
-
-        // MAID BEGIN resource roots
-        await ModuleResources.WriteExtraResources(
-            contentDir,
-            inputPassResources,
-            RobustServerPackaging.ServerIgnoresResources
-                .Union(RobustSharedPackaging.SharedIgnoredResources)
-                .Union(ServerContentIgnoresResources)
-                .Union(SharedPackaging.AdditionalIgnoredResources)
-                .ToHashSet(),
-            cancel);
-        // MAID END resource roots
+        */
+        // MAID END resource layout
 
         if (hybridAcz)
         {

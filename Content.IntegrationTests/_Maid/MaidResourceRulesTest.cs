@@ -7,15 +7,16 @@ using Content.Packaging;
 using Content.ModuleSystem.Packaging;
 using Robust.Packaging;
 using Robust.Packaging.AssetProcessing;
-using Robust.Packaging.AssetProcessing.Passes;
+
 using Robust.Shared.ContentPack;
 using Robust.Shared.Utility;
+using System;
 
 namespace Content.IntegrationTests._Maid;
 
 /// <summary>
-/// Resource rules (resources.yaml) are applied twice: by Content.ModuleSystem.Dev in dev runs and tests, and by
-/// Content.Packaging in releases. This checks that both serve the same client files, with the same sizes.
+/// Dev runs and tests (Content.ModuleSystem.Dev) and packaging both serve <see cref="ResourceLayout"/>.
+/// This checks the wiring: both serve the same client files, with the same sizes. And the layout rules themselves.
 /// </summary>
 [TestFixture]
 public sealed class MaidResourceRulesTest
@@ -88,47 +89,41 @@ public sealed class MaidResourceRulesTest
             - /Move.rsi: !Move /_Maid/Move.rsi
             - /Merge: !Merge /_Maid/Merge
             - /File.ogg: !Move /_Maid/File.ogg
+            - /Missing: !Move /_Maid/Missing
             """, "test.yaml"));
 
-        // Files in the roots before rules.
-        var files = new HashSet<string>
-        {
-            "/Excluded/a", "/Copy/old", "/_Maid/Copy/new", "/Move.rsi/old.png", "/_Maid/Move.rsi/new.png",
-            "/Merge/old", "/Merge/both", "/_Maid/Merge/new", "/_Maid/Merge/both", "/File.ogg", "/_Maid/File.ogg", "/Other",
-        };
+        // Upstream root first, as mounted; merge sources win over earlier roots too.
+        var layout = ResourceLayout.Build(
+        [
+            ("U", ["/Excluded/a", "/Copy/old", "/Move.rsi/old.png", "/Merge/old", "/Merge/both", "/File.ogg", "/Other"]),
+            ("M", ["/_Maid/Copy/new", "/_Maid/Move.rsi/new.png", "/_Maid/Merge/new", "/_Maid/Merge/both", "/_Maid/File.ogg"]),
+        ], rules);
 
-        // Expected result: VFS path -> root path served there.
         var expected = new Dictionary<string, string>
         {
-            ["/Copy/new"] = "/_Maid/Copy/new",
-            ["/_Maid/Copy/new"] = "/_Maid/Copy/new",
-            ["/Move.rsi/new.png"] = "/_Maid/Move.rsi/new.png",
-            ["/Merge/old"] = "/Merge/old",
-            ["/Merge/both"] = "/_Maid/Merge/both",
-            ["/Merge/new"] = "/_Maid/Merge/new",
-            ["/File.ogg"] = "/_Maid/File.ogg",
-            ["/Other"] = "/Other",
+            ["/Copy/new"] = "M/_Maid/Copy/new",
+            ["/_Maid/Copy/new"] = "M/_Maid/Copy/new",
+            ["/Move.rsi/new.png"] = "M/_Maid/Move.rsi/new.png",
+            ["/Merge/old"] = "U/Merge/old",
+            ["/Merge/both"] = "M/_Maid/Merge/both",
+            ["/Merge/new"] = "M/_Maid/Merge/new",
+            ["/File.ogg"] = "M/_Maid/File.ogg",
+            ["/Other"] = "U/Other",
         };
 
-        var served = new Dictionary<string, string>();
-        foreach (var file in files)
+        var served = layout.Paths.ToDictionary(path => path, path =>
         {
-            foreach (var target in rules.Targets(file, files.Contains))
-            {
-                Assert.That(served.TryAdd(target, file), $"{target} served from both {served.GetValueOrDefault(target)} and {file}");
-            }
-        }
+            layout.TryGetDiskPath(path, out var disk);
+            return disk.Replace(Path.DirectorySeparatorChar, '/');
+        });
 
         Assert.That(served, Is.EquivalentTo(expected));
+        Assert.That(layout.FilesUnder("/Merge"), Is.EqualTo(new[] { "/Merge/both", "/Merge/new", "/Merge/old" }));
+        Assert.That(layout.FilesUnder("/Merg"), Is.Empty);
+        Assert.That(layout.Warnings, Has.Count.EqualTo(1).And.Some.Contains("/_Maid/Missing"));
 
-        // Source is the inverse, for served and unserved paths. It names the root path to read without checking that it exists.
-        foreach (var path in files.Union(expected.Keys))
-        {
-            var source = rules.Source(path, files.Contains);
-            Assert.That(source != null && files.Contains(source) ? source : null, Is.EqualTo(expected.GetValueOrDefault(path)), path);
-        }
-
-        Assert.That(rules.Targets("_Maid/Move.rsi/new.png", files.Contains), Is.EqualTo(new[] { "/Move.rsi/new.png" }));
+        // The same path in two roots is an error, also differing only in case.
+        Assert.Throws<InvalidOperationException>(() => ResourceLayout.Build([("U", ["/A/b"]), ("M", ["/a/B"])], rules));
 
         // Overlapping rule paths, also across files, and malformed entries are errors.
         Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- /A: !Move /A/B", "a")));
@@ -139,23 +134,13 @@ public sealed class MaidResourceRulesTest
     }
 
     /// <summary>
-    /// Runs the client resource inputs (upstream Resources plus module roots) through the real Maid packaging pass
-    /// and returns what comes out, before the engine's own preset passes (RSI packing etc.) change anything.
+    /// Runs the client resource layout through the real Maid packaging call and returns what it writes,
+    /// before the engine's asset passes (RSI packing etc.) change anything.
     /// </summary>
     private static async Task<Dictionary<string, long>> PackagedFiles(string repoRoot, IReadOnlySet<string> ignored)
     {
-        var input = new AssetPassPipe { Name = "MaidTestInput" };
         var output = new CollectPass { Name = "MaidTestOutput" };
-        var rules = ModuleResources.RulesPass(repoRoot, input, output);
-
-        output.AddDependency(input);
-        AssetGraph.CalculateGraph([input, rules, output]);
-
-        await RobustClientPackaging.WriteClientResources(repoRoot, input, SharedPackaging.AdditionalIgnoredResources);
-        await ModuleResources.WriteExtraResources(repoRoot, input, ignored, default);
-        input.InjectFinished();
-        await output.FinishedTask;
-
+        await ModuleResources.WriteResources(repoRoot, output, ignored, new PackageLoggerConsole(), default);
         return output.Files;
     }
 

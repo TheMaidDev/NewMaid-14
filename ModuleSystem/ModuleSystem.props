@@ -11,6 +11,7 @@
   <ItemGroup Condition="'$(ModuleSystemLayoutOnly)' != 'true'">
     <Compile Include="$(MSBuildThisFileDirectory)ModuleDetection.cs" Link="ModuleSystem\ModuleDetection.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ResourceRules.cs" Link="ModuleSystem\ResourceRules.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ResourceLayout.cs" Link="ModuleSystem\ResourceLayout.cs" />
     <PackageReference Include="YamlDotNet" />
   </ItemGroup>
   <ItemGroup Condition="'$(ModuleSystemPackaging)' == 'true'">

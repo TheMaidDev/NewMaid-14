@@ -71,8 +71,8 @@ internal sealed class ResourceRules
     }
 
     /// <summary>
-    /// The client ships engine resources with the engine, outside content packaging, so rules can't remove or
-    /// replace them there. Dev runs would apply them anyway (the engine root is filtered too), so they are errors.
+    /// Rules apply to the content roots only (<see cref="ResourceLayout"/>). Engine resources are mounted beside them
+    /// in dev and shipped with the engine to clients, so a rule there could neither remove nor replace them.
     /// </summary>
     private static void CheckEngineResources(string repoRoot, List<Entry> entries)
     {
@@ -133,29 +133,6 @@ internal sealed class ResourceRules
             result.Add(path);
 
         return result;
-    }
-
-    /// <summary>
-    /// Inverse of <see cref="Targets"/>: the path in the roots whose file is served at <paramref name="path"/>,
-    /// or null if nothing is. Accepts rooted or relative paths; returns a rooted one.
-    /// </summary>
-    public string? Source(string path, Func<string, bool> exists)
-    {
-        path = Rooted(path);
-
-        foreach (var map in Mappings)
-        {
-            if (IsUnder(path, map.To))
-            {
-                var source = map.From + path[map.To.Length..];
-                return map.Kind == ResourceMapKind.Merge && !exists(source) ? path : source;
-            }
-
-            if (IsUnder(path, map.From))
-                return map.Kind == ResourceMapKind.Copy ? path : null;
-        }
-
-        return Exclusions.Any(prefix => IsUnder(path, prefix)) ? null : path;
     }
 
     /// <summary>Whether <paramref name="path"/> is <paramref name="prefix"/> or inside it.</summary>
