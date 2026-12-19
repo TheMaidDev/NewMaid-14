@@ -61,9 +61,11 @@ internal sealed class VirtualContentRoot(ISawmill log) : IContentRoot
 
     // GetEntries is left to the interface default, which lists through FindFiles.
 
+    // Clean: content references paths like /Audio//Weapons/x.ogg, which the engine's DirLoader serves because the
+    // OS ignores the empty segment; the layout holds clean paths only.
     private static string Rooted(ResPath relPath)
     {
-        var path = relPath.CanonPath.TrimEnd('/');
+        var path = relPath.Clean().CanonPath.TrimEnd('/');
         return path is "" or "." ? "/" : "/" + path;
     }
 }

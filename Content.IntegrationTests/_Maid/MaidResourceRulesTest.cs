@@ -57,6 +57,12 @@ public sealed class MaidResourceRulesTest
                 using var stream = res.ContentFileRead(path);
                 dev[str] = stream.Length;
             }
+
+            // Content references paths with an empty segment (/Audio//Weapons/...); the engine's own roots serve them.
+            var nested = dev.Keys.First(p => p.Count(c => c == '/') > 1);
+            var unclean = new ResPath(nested.Insert(nested.IndexOf('/', 1), "/"));
+            Assert.That(res.ContentFileExists(unclean), $"{unclean} is not served");
+            using (res.ContentFileRead(unclean)) { }
         });
 
         await pair.CleanReturnAsync();
