@@ -11,3 +11,6 @@
 # - /Prototypes/Catalog/Fills
 # - /Audio/Effects/alert.ogg: !Move /Audio/_Maid/Effects/alert.ogg
 # - /Textures/Objects/Fun/crayons.rsi: !Merge /Textures/_Maid/Objects/Fun/crayons.rsi
+
+# Branding: Maid logo, window icons and splash replace the upstream ones.
+- /Textures/Logo: !Move /Textures/_Maid/Logo
