@@ -42,30 +42,7 @@ public sealed class MaidResourceRulesTest
             .Select(file => "/" + Path.GetRelativePath(engineRoot, file).Replace(Path.DirectorySeparatorChar, '/'))
             .ToHashSet();
 
-        await using var pair = await PoolManager.GetServerClient();
-        var res = pair.Client.ResolveDependency<IResourceManager>();
-        var dev = new Dictionary<string, long>();
-
-        await pair.Client.WaitPost(() =>
-        {
-            foreach (var path in res.ContentFindFiles(ResPath.Root))
-            {
-                var str = path.ToString();
-                if (engineFiles.Contains(str) || ignored.Contains(str.Split('/')[1]))
-                    continue;
-
-                using var stream = res.ContentFileRead(path);
-                dev[str] = stream.Length;
-            }
-
-            // Content references paths with an empty segment (/Audio//Weapons/...); the engine's own roots serve them.
-            var nested = dev.Keys.First(p => p.Count(c => c == '/') > 1);
-            var unclean = new ResPath(nested.Insert(nested.IndexOf('/', 1), "/"));
-            Assert.That(res.ContentFileExists(unclean), $"{unclean} is not served");
-            using (res.ContentFileRead(unclean)) { }
-        });
-
-        await pair.CleanReturnAsync();
+        var dev = await DevFiles(engineFiles, ignored);
 
         var problems = new List<string>();
         foreach (var path in dev.Keys.Union(packaged.Keys).Order())
@@ -137,6 +114,38 @@ public sealed class MaidResourceRulesTest
         Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- /A: !Copy /B", "a")));
         Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- !Move /A", "a")));
         Assert.Throws<InvalidDataException>(() => ResourceRules.FromText(("- /A: B", "a")));
+    }
+
+    /// <summary>Client VFS files outside the engine and ignored folders, with their sizes.</summary>
+    // Own method so the pair is disposed right after its clean return: a later dispose would dirty-dispose it
+    // while another test has already borrowed it from the pool.
+    private static async Task<Dictionary<string, long>> DevFiles(HashSet<string> engineFiles, HashSet<string> ignored)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var res = pair.Client.ResolveDependency<IResourceManager>();
+        var dev = new Dictionary<string, long>();
+
+        await pair.Client.WaitPost(() =>
+        {
+            foreach (var path in res.ContentFindFiles(ResPath.Root))
+            {
+                var str = path.ToString();
+                if (engineFiles.Contains(str) || ignored.Contains(str.Split('/')[1]))
+                    continue;
+
+                using var stream = res.ContentFileRead(path);
+                dev[str] = stream.Length;
+            }
+
+            // Content references paths with an empty segment (/Audio//Weapons/...); the engine's own roots serve them.
+            var nested = dev.Keys.First(p => p.Count(c => c == '/') > 1);
+            var unclean = new ResPath(nested.Insert(nested.IndexOf('/', 1), "/"));
+            Assert.That(res.ContentFileExists(unclean), $"{unclean} is not served");
+            using (res.ContentFileRead(unclean)) { }
+        });
+
+        await pair.CleanReturnAsync();
+        return dev;
     }
 
     /// <summary>
