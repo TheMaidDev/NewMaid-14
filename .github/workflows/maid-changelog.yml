@@ -1,0 +1,61 @@
+# Writes the :cl: section of each merged PR into Maid/Resources/Changelog/MaidChangelog.yml and pushes it.
+# Optional repository variables: CHANGELOG_BRANCH, CHANGELOG_USER, CHANGELOG_EMAIL, CHANGELOG_MESSAGE.
+# Pushing needs the default GITHUB_TOKEN to be allowed past branch protection of CHANGELOG_BRANCH.
+name: Maid Changelog
+
+on:
+  pull_request_target:
+    types: [closed]
+
+concurrency: maid-changelog
+
+env:
+  CHANGELOG_FILE: Maid/Resources/Changelog/MaidChangelog.yml
+  CHANGELOG_BRANCH: ${{ vars.CHANGELOG_BRANCH || 'master' }}
+  PR_NUMBER: ${{ github.event.pull_request.number }}
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == (vars.CHANGELOG_BRANCH || 'master')
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ env.CHANGELOG_BRANCH }}
+          submodules: false
+
+      - name: Setup Git
+        run: |
+          git config --global user.name "${{ vars.CHANGELOG_USER || 'github-actions[bot]' }}"
+          git config --global user.email "${{ vars.CHANGELOG_EMAIL || '41898282+github-actions[bot]@users.noreply.github.com' }}"
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22.x
+
+      - name: Install dependencies
+        run: cd Tools/_Maid/changelog && npm install --no-audit --no-fund
+
+      - name: Commit changelog
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHANGELOG_MESSAGE: ${{ vars.CHANGELOG_MESSAGE || 'Update Maid changelog' }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "$CHANGELOG_BRANCH"
+            git reset --hard "origin/$CHANGELOG_BRANCH"
+            node Tools/_Maid/changelog/changelog.js
+            if [[ -z $(git status --porcelain -- "$CHANGELOG_FILE") ]]; then
+              echo "No changes to commit"; exit 0
+            fi
+            git add -- "$CHANGELOG_FILE"
+            git commit -m "$CHANGELOG_MESSAGE (#$PR_NUMBER)"
+            if git push origin "HEAD:$CHANGELOG_BRANCH"; then exit 0; fi
+            sleep $((attempt * 3))
+          done
+          exit 1

@@ -130,7 +130,7 @@ namespace Content.Client.Entry
             _adminManager.Initialize();
             _screenshotHook.Initialize();
             _fullscreenHook.Initialize();
-            _changelogManager.Initialize();
+            // _changelogManager.Initialize(); // MAID overrides: moved to PostInit, after modules assign CommonOverrides in Init
             _viewportManager.Initialize();
             _ghostKick.Initialize();
             _extendedDisconnectInformation.Initialize();
@@ -151,6 +151,7 @@ namespace Content.Client.Entry
             base.PostInit();
 
             _stylesheetManager.Initialize();
+            _changelogManager.Initialize(); // MAID overrides: moved from Init
 
             // Setup key contexts
             ContentContexts.SetupContexts(_inputManager.Contexts);

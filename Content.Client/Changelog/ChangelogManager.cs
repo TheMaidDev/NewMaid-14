@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Threading.Tasks;
+using Content.Maid.Common; // MAID overrides
 using Content.Shared.CCVar;
 using Robust.Shared;
 using Robust.Shared.Configuration;
@@ -17,6 +18,7 @@ namespace Content.Client.Changelog
         [Dependency] private IResourceManager _resource = default!;
         [Dependency] private ISerializationManager _serialization = default!;
         [Dependency] private IConfigurationManager _configManager = default!;
+        [Dependency] private CommonOverrides _overrides = default!; // MAID overrides
 
         private const string SawmillName = "changelog";
         public const string MainChangelogName = "Changelog";
@@ -127,6 +129,7 @@ namespace Content.Client.Changelog
                     changelogs.Add(changelog);
                 }
 
+                _overrides.ChangelogsLoaded?.Invoke(changelogs); // MAID overrides
                 changelogs.Sort((a, b) => a.Order.CompareTo(b.Order));
                 return changelogs;
             });

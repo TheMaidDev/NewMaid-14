@@ -1,0 +1,8 @@
+{
+    "_credit": "Based on https://github.com/DeltaV-Station/Delta-v/pull/11 by DebugOk",
+    "name": "maid-changelog",
+    "private": true,
+    "dependencies": {
+        "js-yaml": "^4.1.0"
+    }
+}
