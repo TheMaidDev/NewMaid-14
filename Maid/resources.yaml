@@ -11,3 +11,10 @@
 # - /Prototypes/Catalog/Fills
 # - /Audio/Effects/alert.ogg: !Move /Audio/_Maid/Effects/alert.ogg
 # - /Textures/Objects/Fun/crayons.rsi: !Merge /Textures/_Maid/Objects/Fun/crayons.rsi
+
+# Branding: Maid logo, window icons and splash replace the upstream ones.
+- /Textures/Logo: !Move /Textures/_Maid/Logo
+
+# Lobby screens: only Maid backgrounds rotate; upstream's images and prototypes are replaced.
+- /Textures/LobbyScreens: !Move /Textures/_Maid/LobbyScreens
+- /Prototypes/lobbyscreens.yml: !Move /Prototypes/_Maid/lobbyscreens.yml
